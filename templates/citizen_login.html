@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Citizen Login | Smart Garbage</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    min-height: 100vh;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ede9fe 0%, #dbeafe 48%, #f5f3ff 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 76px 20px 185px;
+    position: relative;
+    overflow-x: hidden;
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* Soft Animated Liquid Background Blobs */
+.bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.glow {
+    position: absolute;
+    width: 50vmax;
+    height: 50vmax;
+    border-radius: 50%;
+    filter: blur(75px);
+    opacity: 0.72;
+    animation: drift 18s ease-in-out infinite alternate;
+}
+
+.glow.g1 { background: rgba(216, 180, 254, 0.85); top: -18%; left: -12%; }
+.glow.g2 { background: rgba(147, 197, 253, 0.85); top: -12%; right: -16%; animation-delay: -6s; }
+.glow.g3 { background: rgba(196, 181, 253, 0.75); bottom: -22%; right: -8%; animation-delay: -10s; }
+.glow.g4 { background: rgba(167, 243, 208, 0.55); bottom: -18%; left: -10%; animation-delay: -3s; }
+
+@keyframes drift {
+    0%   { transform: translate(0, 0) scale(1); }
+    50%  { transform: translate(6vw, 5vh) scale(1.1); }
+    100% { transform: translate(-5vw, 8vh) scale(0.95); }
+}
+
+/* ===== FULL-WIDTH BOTTOM ANIMATION (Skyline + Bins + Radar + Moving Truck) ===== */
+.admin-scene {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 175px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.admin-skyline {
+    position: absolute;
+    bottom: 34px;
+    left: 0;
+    width: 100%;
+    height: 88px;
+    opacity: 0.15;
+}
+
+.signal-line {
+    position: absolute;
+    bottom: 76px;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, rgba(124, 58, 237, 0.35) 0 14px, transparent 14px 28px);
+}
+
+.radar-hub {
+    position: absolute;
+    bottom: 34px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(124, 58, 237, 0.45);
+    background: radial-gradient(circle, rgba(167, 139, 250, 0.25), transparent 70%);
+}
+
+.radar-sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(16, 185, 129, 0.45), transparent 65deg);
+    animation: radarSpin 3.4s linear infinite;
+}
+
+@keyframes radarSpin {
+    to { transform: rotate(360deg); }
+}
+
+.bin-node {
+    position: absolute;
+    bottom: 34px;
+    width: 42px;
+    height: 50px;
+}
+.bin-node.n1 { left: 12%; }
+.bin-node.n2 { left: 28%; }
+.bin-node.n3 { right: 28%; }
+.bin-node.n4 { right: 12%; }
+
+.node-pulse {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: nodePing 2.4s ease-out infinite;
+}
+.bin-node.n2 .node-pulse { background: #f59e0b; animation-delay: 0.6s; }
+.bin-node.n3 .node-pulse { background: #ef4444; animation-delay: 1.2s; }
+.bin-node.n4 .node-pulse { background: #6366f1; animation-delay: 1.8s; }
+
+@keyframes nodePing {
+    0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+    70%  { box-shadow: 0 0 0 13px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.data-packet {
+    position: absolute;
+    bottom: 73px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #d633ff, #10b981);
+    box-shadow: 0 0 10px rgba(124, 58, 237, 0.65);
+    animation: packetMoveL 3.2s linear infinite;
+}
+.data-packet.p2 { animation: packetMoveR 3.2s linear infinite 1.1s; }
+
+@keyframes packetMoveL {
+    0%   { left: 13%; opacity: 0; }
+    15%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { left: 50%; opacity: 0; }
+}
+
+@keyframes packetMoveR {
+    0%   { right: 13%; opacity: 0; }
+    15%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { right: 50%; opacity: 0; }
+}
+
+/* Moving Smart Eco-Truck on the bottom road */
+.bg-truck {
+    position: absolute;
+    bottom: 20px;
+    left: -220px;
+    width: 158px;
+    height: 80px;
+    z-index: 4;
+    animation: adminTruckDrive 10s linear infinite;
+}
+
+@keyframes adminTruckDrive {
+    0%   { left: -220px; }
+    100% { left: calc(100% + 120px); }
+}
+
+.bg-truck-bob {
+    animation: bgEngineBob 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes bgEngineBob {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-2px); }
+}
+
+.bg-beacon {
+    animation: bgBlinkBeacon 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes bgBlinkBeacon {
+    from { opacity: 0.3; }
+    to   { opacity: 1; }
+}
+
+.admin-road {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 34px;
+    background: linear-gradient(180deg, rgba(49, 46, 129, 0.78), rgba(30, 27, 75, 0.94));
+}
+
+.admin-dashes {
+    position: absolute;
+    top: 15px;
+    left: 0;
+    width: 200%;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.65) 0 34px, transparent 34px 66px);
+    animation: roadMove 2s linear infinite;
+}
+
+@keyframes roadMove {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-66px); }
+}
+
+/* Top Role Switcher Buttons - Liquid Glass */
+.top-role-links {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    z-index: 20;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    animation: slideDownFade 0.65s ease-out both;
+}
+
+@keyframes slideDownFade {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.role-btn {
+    padding: 9px 18px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.22));
+    backdrop-filter: blur(20px) saturate(190%);
+    -webkit-backdrop-filter: blur(20px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-top: 1px solid rgba(255, 255, 255, 0.98);
+    border-radius: 999px;
+    color: #4c1d95;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    box-shadow:
+        0 8px 22px rgba(95, 65, 165, 0.14),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    transition: all 0.22s ease;
+}
+
+.role-btn:hover {
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: #fff;
+    border-color: transparent;
+    transform: translateY(-2px);
+}
+
+.theme-toggle {
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Main Unified Split Card - Centered with balanced 50/50 columns */
+.login-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 860px;
+    min-height: 460px;
+    margin: 0 auto;
+    border-radius: 28px;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.68) 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        rgba(255, 255, 255, 0.58) 100%
+    );
+    backdrop-filter: blur(28px) saturate(200%) brightness(1.04);
+    -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.04);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    border-top: 1.5px solid rgba(255, 255, 255, 0.96);
+    border-left: 1.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 30px 70px rgba(76, 29, 149, 0.2),
+        0 8px 22px rgba(37, 99, 235, 0.1),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9),
+        inset 0 -3px 14px rgba(109, 40, 217, 0.08);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    animation: cardEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardEnter {
+    from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.965);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Subtle Moving Liquid Glass Sheen */
+.login-card::after {
+    content: "";
+    position: absolute;
+    top: -55%;
+    left: -55%;
+    width: 210%;
+    height: 210%;
+    background: linear-gradient(
+        118deg,
+        transparent 42%,
+        rgba(255, 255, 255, 0.24) 49%,
+        rgba(255, 255, 255, 0.04) 55%,
+        transparent 62%
+    );
+    animation: glassSheen 10s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 5;
+}
+
+@keyframes glassSheen {
+    0%, 100% { transform: translate(-18%, -18%); opacity: 0.45; }
+    50%      { transform: translate(18%, 18%); opacity: 0.9; }
+}
+
+/* Page-open staggered reveal animation */
+.reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: revealUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.d1 { animation-delay: 0.15s; }
+.d2 { animation-delay: 0.28s; }
+.d3 { animation-delay: 0.40s; }
+.d4 { animation-delay: 0.52s; }
+.d5 { animation-delay: 0.64s; }
+
+@keyframes revealUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ===== LEFT PANEL ===== */
+.left-panel {
+    position: relative;
+    background: linear-gradient(
+        145deg,
+        rgba(79, 70, 229, 0.88) 0%,
+        rgba(109, 40, 217, 0.86) 48%,
+        rgba(37, 99, 235, 0.9) 100%
+    );
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    color: #ffffff;
+    padding: 32px 54px 32px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: inset -6px 0 24px rgba(255, 255, 255, 0.16);
+}
+
+.curve-svg {
+    position: absolute;
+    top: 0;
+    right: -1px;
+    width: 90px;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.truck-scene {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    height: 52px;
+    margin: 14px 0 8px;
+    overflow: hidden;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+}
+
+.road-line {
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    width: 200%;
+    height: 2px;
+    background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.65) 0 18px,
+        transparent 18px 34px
+    );
+    animation: roadScroll 1.4s linear infinite;
+}
+
+@keyframes roadScroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-34px); }
+}
+
+.truck-mover {
+    position: absolute;
+    bottom: 8px;
+    left: -90px;
+    width: 78px;
+    height: 38px;
+    animation: driveLeftToRight 5.6s linear infinite;
+}
+
+@keyframes driveLeftToRight {
+    0%   { left: -90px; }
+    100% { left: calc(100% + 20px); }
+}
+
+.truck-body-bob {
+    animation: truckBounce 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes truckBounce {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-1.8px); }
+}
+
+.truck-beacon {
+    animation: beaconBlink 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes beaconBlink {
+    from { opacity: 0.35; }
+    to   { opacity: 1; }
+}
+
+.puff {
+    position: absolute;
+    bottom: 8px;
+    left: -6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    animation: puffOut 1.1s ease-out infinite;
+}
+
+.puff.p2 {
+    animation-delay: 0.45s;
+    width: 6px;
+    height: 6px;
+}
+
+@keyframes puffOut {
+    0%   { transform: translate(0, 0) scale(0.7); opacity: 0.7; }
+    100% { transform: translate(-22px, -12px) scale(1.6); opacity: 0; }
+}
+
+.orbit-ring {
+    position: absolute;
+    width: 240px;
+    height: 240px;
+    bottom: -75px;
+    right: -10px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(255, 255, 255, 0.25);
+    animation: spinOrbit 28s linear infinite;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.orbit-ring::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
+}
+
+@keyframes spinOrbit {
+    to { transform: rotate(360deg); }
+}
+
+.orb {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.orb-1 {
+    width: 170px;
+    height: 170px;
+    bottom: -40px;
+    right: 22px;
+    background: radial-gradient(circle at 30% 30%, rgba(167, 139, 250, 0.9), rgba(37, 99, 235, 0.85) 60%, rgba(30, 58, 138, 0.95));
+    box-shadow:
+        inset 0 0 25px rgba(255, 255, 255, 0.35),
+        0 18px 40px rgba(15, 23, 42, 0.32);
+    animation: floatOrb 7s ease-in-out infinite;
+}
+
+.orb-1::before,
+.orb-1::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.orb-1::before { transform: rotateX(62deg); }
+.orb-1::after  { transform: rotateY(62deg); }
+
+.orb-2 {
+    width: 120px;
+    height: 120px;
+    bottom: -45px;
+    left: -30px;
+    background: radial-gradient(circle at 35% 30%, rgba(216, 180, 254, 0.72), rgba(79, 70, 229, 0.45));
+    box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.32);
+    animation: floatOrb 9.5s ease-in-out infinite reverse;
+}
+
+.orb-3 {
+    width: 60px;
+    height: 60px;
+    top: 32%;
+    right: 84px;
+    background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.52), rgba(147, 197, 253, 0.16));
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: floatOrb 6s ease-in-out infinite;
+}
+
+.orb-4 {
+    width: 20px;
+    height: 20px;
+    top: 20%;
+    right: 124px;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8), rgba(167, 139, 250, 0.25));
+    animation: floatOrb 5s ease-in-out infinite reverse;
+}
+
+@keyframes floatOrb {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-16px) scale(1.04); }
+}
+
+.brand-top {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.12));
+    border: 1px solid rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+.live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: fit-content;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+    animation: pulseDot 1.8s infinite;
+}
+
+@keyframes pulseDot {
+    0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+    70%  { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+.hero-copy {
+    position: relative;
+    z-index: 4;
+    text-align: left;
+    margin-bottom: 32px;
+}
+
+.hero-copy h1 {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1.12;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.hero-copy .tagline {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.92);
+    margin-bottom: 10px;
+}
+
+.hero-copy p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.84);
+}
+
+/* ===== RIGHT PANEL ===== */
+.right-panel {
+    padding: 32px 40px 32px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.66) 0%,
+        rgba(255, 255, 255, 0.44) 100%
+    );
+    position: relative;
+    z-index: 2;
+}
+
+.right-panel h2 {
+    font-size: 26px;
+    font-weight: 800;
+    color: #1e1b4b;
+    margin-bottom: 4px;
+}
+
+.form-subtitle {
+    font-size: 13.5px;
+    color: #475569;
+    margin-bottom: 18px;
+}
+
+.message {
+    background: rgba(254, 242, 242, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(254, 202, 202, 0.9);
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    text-align: center;
+}
+
+label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 5px;
+    margin-top: 12px;
+}
+
+.input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 14px;
+    font-size: 14px;
+    color: #64748b;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 11px 14px 11px 40px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-top: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow:
+        inset 0 2px 5px rgba(79, 70, 229, 0.06),
+        0 1px 0 rgba(255, 255, 255, 0.9);
+    font-size: 13.5px;
+    color: #0f172a;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.input-group input:focus {
+    outline: none;
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(109, 40, 217, 0.75);
+    box-shadow:
+        0 0 0 4px rgba(109, 40, 217, 0.14),
+        inset 0 1px 3px rgba(79, 70, 229, 0.05);
+}
+
+.password-group input {
+    padding-right: 60px;
+}
+
+.show-btn {
+    position: absolute;
+    right: 12px;
+    background: transparent;
+    border: none;
+    color: #4f46e5;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    padding: 4px 6px;
+}
+
+.show-btn:hover {
+    color: #7c3aed;
+}
+
+.form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 14px 0 18px;
+    font-size: 12.5px;
+}
+
+.remember-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #475569;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0;
+}
+
+.remember-wrap input {
+    width: 15px;
+    height: 15px;
+    accent-color: #5b21b6;
+    cursor: pointer;
+}
+
+.forgot-link {
+    color: #4f46e5;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.forgot-link:hover {
+    text-decoration: underline;
+}
+
+.submit-btn {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-top: 1px solid rgba(255, 255, 255, 0.82);
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.92), rgba(124, 58, 237, 0.94));
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow:
+        0 12px 26px rgba(79, 70, 229, 0.32),
+        inset 0 1px 2px rgba(255, 255, 255, 0.6),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.12);
+    transition: all 0.22s ease;
+}
+
+.submit-btn:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #4338ca, #6d28d9);
+    box-shadow:
+        0 16px 32px rgba(79, 70, 229, 0.4),
+        inset 0 1px 2px rgba(255, 255, 255, 0.72);
+}
+
+.recovery-alert {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(254, 242, 242, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(254, 202, 202, 0.9);
+    text-align: center;
+    font-size: 12px;
+}
+
+.recovery-alert span {
+    display: block;
+    color: #991b1b;
+    margin-bottom: 4px;
+}
+
+.recovery-alert a {
+    color: #4f46e5;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.signup-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13px;
+    color: #475569;
+}
+
+.signup-link a {
+    color: #4f46e5;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.signup-link a:hover {
+    text-decoration: underline;
+}
+
+/* ===== DARK MODE OVERRIDES ===== */
+body.dark-mode {
+    background: linear-gradient(135deg, #0b1120 0%, #111827 50%, #1e1b4b 100%);
+    color: #f1f5f9;
+}
+
+body.dark-mode .glow.g1 { background: rgba(109, 40, 217, 0.35); }
+body.dark-mode .glow.g2 { background: rgba(37, 99, 235, 0.32); }
+body.dark-mode .glow.g3 { background: rgba(124, 58, 237, 0.28); }
+body.dark-mode .glow.g4 { background: rgba(16, 185, 129, 0.18); }
+
+body.dark-mode .role-btn {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.72));
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #e2e8f0;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+body.dark-mode .role-btn:hover {
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    color: #fff;
+}
+
+body.dark-mode .login-card {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.82), rgba(30, 41, 59, 0.72));
+    border-color: rgba(148, 163, 184, 0.25);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
+}
+
+body.dark-mode .right-panel {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.78), rgba(30, 41, 59, 0.68));
+}
+
+body.dark-mode .curve-svg path {
+    fill: rgba(15, 23, 42, 0.78);
+}
+
+body.dark-mode .right-panel h2 { color: #f8fafc; }
+body.dark-mode .form-subtitle,
+body.dark-mode .remember-wrap,
+body.dark-mode .signup-link { color: #cbd5e1; }
+body.dark-mode label { color: #e2e8f0; }
+
+body.dark-mode .input-group input {
+    background: rgba(15, 23, 42, 0.75);
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #f8fafc;
+}
+
+body.dark-mode .input-group input::placeholder { color: #64748b; }
+
+body.dark-mode .input-group input:focus {
+    background: rgba(15, 23, 42, 0.95);
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.22);
+}
+
+body.dark-mode .show-btn,
+body.dark-mode .forgot-link,
+body.dark-mode .signup-link a { color: #a78bfa; }
+
+body.dark-mode .admin-road {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.98));
+}
+
+body.dark-mode .admin-skyline {
+    fill: #312e81;
+    opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glow, .orb, .orbit-ring, .live-dot, .login-card::after,
+    .truck-mover, .truck-body-bob, .truck-beacon, .road-line, .puff,
+    .radar-sweep, .node-pulse, .data-packet,
+    .bg-truck, .bg-truck-bob, .bg-beacon, .admin-dashes {
+        animation: none;
+    }
+    .reveal {
+        opacity: 1;
+        transform: none;
+        animation: none;
+    }
+}
+
+@media (max-width: 880px) {
+    .login-card {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+    }
+
+    .left-panel {
+        padding: 28px 24px 32px;
+    }
+
+    .hero-copy {
+        margin-bottom: 0;
+        margin-top: 8px;
+    }
+
+    .curve-svg,
+    .orbit-ring,
+    .orb-3,
+    .orb-4 {
+        display: none;
+    }
+
+    .right-panel {
+        padding: 28px 24px 32px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg" aria-hidden="true">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="glow g3"></div>
+    <div class="glow g4"></div>
+</div>
+
+<div class="admin-scene" aria-hidden="true">
+    <svg class="admin-skyline" viewBox="0 0 1200 100" preserveAspectRatio="none" fill="#4c1d95" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="30" width="60" height="70"/>
+        <rect x="110" y="15" width="52" height="85"/>
+        <rect x="210" y="42" width="76" height="58"/>
+        <rect x="340" y="20" width="64" height="80"/>
+        <rect x="460" y="48" width="84" height="52"/>
+        <rect x="650" y="22" width="60" height="78"/>
+        <rect x="760" y="44" width="78" height="56"/>
+        <rect x="890" y="16" width="64" height="84"/>
+        <rect x="1020" y="36" width="90" height="64"/>
+    </svg>
+
+    <div class="signal-line"></div>
+    <div class="data-packet"></div>
+    <div class="data-packet p2"></div>
+
+    <div class="radar-hub">
+        <div class="radar-sweep"></div>
+    </div>
+
+    <div class="bin-node n1">
+        <div class="node-pulse"></div>
+        <svg viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="12" width="28" height="5" rx="2.5" fill="#059669"/>
+            <path d="M11 18 H33 L30 48 H14 Z" fill="#10b981"/>
+        </svg>
+    </div>
+
+    <div class="bin-node n2">
+        <div class="node-pulse"></div>
+        <svg viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="12" width="28" height="5" rx="2.5" fill="#d97706"/>
+            <path d="M11 18 H33 L30 48 H14 Z" fill="#f59e0b"/>
+        </svg>
+    </div>
+
+    <div class="bin-node n3">
+        <div class="node-pulse"></div>
+        <svg viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="12" width="28" height="5" rx="2.5" fill="#dc2626"/>
+            <path d="M11 18 H33 L30 48 H14 Z" fill="#ef4444"/>
+        </svg>
+    </div>
+
+    <div class="bin-node n4">
+        <div class="node-pulse"></div>
+        <svg viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="8" y="12" width="28" height="5" rx="2.5" fill="#4f46e5"/>
+            <path d="M11 18 H33 L30 48 H14 Z" fill="#6366f1"/>
+        </svg>
+    </div>
+
+    <svg class="bg-truck" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g class="bg-truck-bob">
+            <rect x="10" y="16" width="96" height="48" rx="8" fill="#10b981" stroke="#ffffff" stroke-width="2.5"/>
+            <rect x="18" y="24" width="80" height="8" rx="4" fill="rgba(255,255,255,0.4)"/>
+            <text x="58" y="54" text-anchor="middle" fill="#064e3b" font-size="20" font-weight="900">♻</text>
+            <path d="M106 26 H136 C142 26 146 29 149 34 L158 48 V64 H106 V26 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+            <path d="M114 33 H134 L142 46 H114 V33 Z" fill="#6366f1"/>
+            <circle class="bg-beacon" cx="122" cy="20" r="6" fill="#fbbf24"/>
+            <circle cx="158" cy="54" r="4.5" fill="#fde047"/>
+            <rect x="8" y="60" width="154" height="9" rx="4" fill="#1e1b4b"/>
+        </g>
+        <circle cx="40" cy="70" r="13" fill="#0f172a" stroke="#e2e8f0" stroke-width="3"/>
+        <circle cx="40" cy="70" r="4.5" fill="#94a3b8"/>
+        <circle cx="132" cy="70" r="13" fill="#0f172a" stroke="#e2e8f0" stroke-width="3"/>
+        <circle cx="132" cy="70" r="4.5" fill="#94a3b8"/>
+    </svg>
+
+    <div class="admin-road">
+        <div class="admin-dashes"></div>
+    </div>
+</div>
+
+<div class="top-role-links">
+    <a href="{{ url_for('login') }}" class="role-btn">🛡️ Admin Login</a>
+    <a href="{{ url_for('driver_login') }}" class="role-btn">🚛 Driver Login</a>
+    <button type="button" id="themeToggle" class="role-btn theme-toggle" onclick="toggleTheme()">
+        🌙 Dark Mode
+    </button>
+</div>
+
+<div class="login-card">
+
+    <div class="left-panel">
+        <div class="brand-top reveal d1">
+            <div class="brand-logo">♻</div>
+            <span>Smart Garbage</span>
+        </div>
+
+        <div class="truck-scene reveal d2" aria-hidden="true">
+            <div class="road-line"></div>
+            <div class="truck-mover">
+                <span class="puff"></span>
+                <span class="puff p2"></span>
+                <svg class="truck-body-bob" viewBox="0 0 88 44" width="78" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="6" y="10" width="44" height="22" rx="4" fill="#34d399" stroke="#ffffff" stroke-width="1.5"/>
+                    <rect x="10" y="14" width="36" height="4" rx="2" fill="rgba(255,255,255,0.45)"/>
+                    <text x="28" y="28" text-anchor="middle" fill="#064e3b" font-size="9" font-weight="800">♻</text>
+                    <path d="M50 15 H64 C66.5 15 68 16.5 69.5 19 L74 26 V32 H50 V15 Z" fill="#ffffff"/>
+                    <path d="M54 18 H63 L67 24 H54 V18 Z" fill="#6366f1"/>
+                    <circle class="truck-beacon" cx="56" cy="12" r="3" fill="#fbbf24"/>
+                    <rect x="4" y="30" width="72" height="4" rx="2" fill="#1e1b4b"/>
+                    <circle cx="74" cy="28" r="2.2" fill="#fde047"/>
+                    <circle cx="20" cy="34" r="6" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+                    <circle cx="20" cy="34" r="2" fill="#94a3b8"/>
+                    <circle cx="62" cy="34" r="6" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+                    <circle cx="62" cy="34" r="2" fill="#94a3b8"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="hero-copy">
+            <div class="live-badge reveal d2">
+                <span class="live-dot"></span> Smart City Civic Portal
+            </div>
+            <h1 class="reveal d3">Welcome<br>Back</h1>
+            <div class="tagline reveal d4">Cleaner Streets, Powered by You</div>
+            <p class="reveal d5">
+                Report overflowing bins, check live fill levels nearby, and track cleanup progress in one place.
+            </p>
+        </div>
+
+        <div class="orbit-ring"></div>
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+        <div class="orb orb-4"></div>
+
+        <svg class="curve-svg" viewBox="0 0 100 600" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M100,0 L100,600 L0,600 C85,430 95,180 0,0 Z" fill="rgba(255,255,255,0.58)"></path>
+        </svg>
+    </div>
+
+    <div class="right-panel">
+        <h2 class="reveal d1">Sign in</h2>
+        <div class="form-subtitle reveal d2">Use your citizen email to access your portal</div>
+
+        {% if message %}
+            <div class="message reveal d2">{{ message }}</div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages() %}
+            {% for msg in messages %}
+                <div class="message reveal d2">{{ msg }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" class="reveal d3">
+
+            <label for="emailField">Email address</label>
+            <div class="input-group">
+                <span class="input-icon">✉️</span>
+                <input type="email"
+                       id="emailField"
+                       name="email"
+                       value="{{ entered_email or '' }}"
+                       placeholder="you@example.com"
+                       autocomplete="username"
+                       required>
+            </div>
+
+            <label for="passwordField">Password</label>
+            <div class="input-group password-group">
+                <span class="input-icon">🔒</span>
+                <input type="password"
+                       id="passwordField"
+                       name="password"
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       required>
+                <button type="button" class="show-btn" onclick="togglePassword('passwordField', this)">SHOW</button>
+            </div>
+
+            <div class="form-options">
+                <label class="remember-wrap">
+                    <input type="checkbox" name="remember"> Remember me
+                </label>
+                <a href="{{ url_for('forgot_password', account_type='citizen') }}" class="forgot-link">
+                    Forgot password?
+                </a>
+            </div>
+
+            <button type="submit" class="submit-btn">Sign in</button>
+
+        </form>
+
+        {% if wrong_password %}
+        <div class="recovery-alert reveal d4">
+            <span>Entered the wrong password?</span>
+            <a href="{{ url_for('forgot_password', account_type='citizen', email=entered_email) }}">
+                🔑 Recover Password via OTP or Security Question
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="signup-link reveal d5">
+            Don't have an account?
+            <a href="{{ url_for('citizen_signup') }}">Sign up</a>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function togglePassword(inputId, btn) {
+    const field = document.getElementById(inputId);
+    if (field.type === "password") {
+        field.type = "text";
+        btn.textContent = "HIDE";
+    } else {
+        field.type = "password";
+        btn.textContent = "SHOW";
+    }
+}
+
+function applyTheme(theme) {
+    const btn = document.getElementById("themeToggle");
+    if (theme === "dark") {
+        document.body.classList.add("dark-mode");
+        if (btn) btn.textContent = "☀️ Light Mode";
+    } else {
+        document.body.classList.remove("dark-mode");
+        if (btn) btn.textContent = "🌙 Dark Mode";
+    }
+}
+
+function toggleTheme() {
+    const isDark = document.body.classList.contains("dark-mode");
+    const nextTheme = isDark ? "light" : "dark";
+    localStorage.setItem("smart_garbage_theme", nextTheme);
+    applyTheme(nextTheme);
+}
+
+applyTheme(localStorage.getItem("smart_garbage_theme") || "light");
+</script>
+</body>
+</html>

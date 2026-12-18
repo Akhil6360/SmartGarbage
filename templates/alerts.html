@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste | Alerts</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.dashboard-body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(55px);
+            opacity: 0.78;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 180, 230, 0.85); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(180, 220, 250, 0.9); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 240, 180, 0.85); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(180, 245, 230, 0.85); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.35);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.5);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.65);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.6);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.55);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.6);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== extra-deep glassmorphic sidebar ===== */
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 260px;
+            flex-shrink: 0;
+            z-index: 10;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.16));
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border-right: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 4px 0 30px rgba(120, 90, 180, 0.14), inset -1px 0 0 rgba(255, 255, 255, 0.4);
+            padding: 28px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            color: #5b21b6;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-subtitle {
+            color: #475569;
+            font-size: 13px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            color: #1e1b4b;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s;
+        }
+
+        .sidebar nav a:hover {
+            background: rgba(255, 255, 255, 0.45);
+            border-color: rgba(255, 255, 255, 0.75);
+            color: #7c3aed;
+            transform: translateX(3px);
+        }
+
+        .sidebar nav a.active {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
+        }
+
+        .logout {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            color: #dc2626;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 11px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        /* ===== main dashboard area ===== */
+        .dashboard-main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            padding: 32px 36px;
+            max-width: 1350px;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .dashboard-header h1 {
+            color: #5b21b6;
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .dashboard-header p {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .admin-profile {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.3);
+        }
+
+        /* ===== monitor section & extra-deep glass alert cards ===== */
+        .monitor-section > h2 {
+            color: #5b21b6;
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+
+        .bin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 24px;
+        }
+
+        .bin-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.14));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bin-card::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.35), transparent 55%);
+            pointer-events: none;
+        }
+
+        .bin-card:hover {
+            transform: translateY(-6px);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.22));
+            box-shadow: 0 16px 42px rgba(120, 90, 180, 0.24), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+        }
+
+        .bin-card h3 {
+            color: #5b21b6;
+            font-size: 19px;
+            margin-bottom: 8px;
+        }
+
+        .bin-card > p:first-of-type {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .bin-card h1 {
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        .bin-card h1.orange {
+            color: #ea580c;
+        }
+
+        .bin-card h1.red {
+            color: #dc2626;
+        }
+
+        .progress {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: inset 0 2px 4px rgba(120, 90, 180, 0.12);
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-fill.orange-bg {
+            background: linear-gradient(90deg, #f59e0b, #ea580c);
+        }
+
+        .progress-fill.red-bg {
+            background: linear-gradient(90deg, #f43f5e, #dc2626);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 14px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .status.warning {
+            background: rgba(254, 243, 199, 0.75);
+            border: 1px solid rgba(251, 191, 36, 0.8);
+            color: #b45309;
+        }
+
+        .status.danger {
+            background: rgba(254, 226, 226, 0.75);
+            border: 1px solid rgba(248, 113, 113, 0.85);
+            color: #b91c1c;
+        }
+
+        .bin-card p:last-of-type {
+            color: #334155;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .bin-card small {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.55);
+        }
+
+        .bin-grid > p {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            padding: 24px 28px;
+            color: #5b21b6;
+            font-weight: bold;
+            font-size: 15px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+        }
+
+        @media (max-width: 850px) {
+            body.dashboard-body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .dashboard-main {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <aside class="sidebar">
+        <h2>♻ Smart Waste</h2>
+        <p class="sidebar-subtitle">Management System</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}">
+                🏠 Overview
+            </a>
+
+            <a href="{{ url_for('monitoring') }}">
+                🗑 Bin Monitoring
+            </a>
+
+            <a href="{{ url_for('alerts') }}" class="active">
+                🔔 Alerts
+            </a>
+
+            <a href="{{ url_for('manage_bins') }}">
+                📍 Manage Bins
+            </a>
+
+            <a href="{{ url_for('collections') }}">
+                🚛 Collection
+            </a>
+
+            <a href="{{ url_for('citizen_reports') }}">
+                📢 Citizen Reports
+            </a>
+
+            <a href="{{ url_for('analytics') }}">
+                📊 Analytics
+            </a>
+        </nav>
+
+        <a href="/logout" class="logout">↪ Logout</a>
+    </aside>
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+            <div>
+                <h1>Bin Alerts</h1>
+                <p>Monitor dustbins that require attention.</p>
+            </div>
+
+            <div class="admin-profile">👤 Admin</div>
+        </header>
+
+        <section class="monitor-section">
+
+            <h2>Alert Notifications</h2>
+
+            <div class="bin-grid">
+
+                {% for bin in alerts %}
+
+                <div class="bin-card">
+
+                    <h3>{{ bin.bin_name }}</h3>
+                    <p>{{ bin.location }}</p>
+
+                    <h1 class="{% if bin.status == 'Nearly Full' %}orange{% else %}red{% endif %}">
+                        {{ "%.1f"|format(bin.fill_percentage) }}%
+                    </h1>
+
+                    <div class="progress">
+                        <div class="progress-fill {% if bin.status == 'Nearly Full' %}orange-bg{% else %}red-bg{% endif %}"
+                        style="width: {{ [[bin.fill_percentage, 0]|max, 100]|min }}%">
+                        </div>
+                    </div>
+
+                    <span class="status {% if bin.status == 'Nearly Full' %}warning{% else %}danger{% endif %}">
+                        {{ bin.status }}
+                    </span>
+
+                    <p>Distance: {{ bin.distance }} cm</p>
+
+                    <small>Updated: {{ bin.created_at }}</small>
+
+                </div>
+
+                {% else %}
+
+                <p>🎉 No alerts! All bins are operating normally.</p>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

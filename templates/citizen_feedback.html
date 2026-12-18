@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback & Rating | Smart Garbage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== Liquid Glass Animated Background ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            background: linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 50%, #ecfdf5 100%);
+        }
+
+        .glow {
+            position: absolute;
+            width: 48vmax;
+            height: 48vmax;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.65;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(240, 171, 252, 0.7); top: -18%; left: -12%; }
+        .glow.g2 { background: rgba(125, 211, 252, 0.7); top: 10%; right: -15%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(110, 231, 183, 0.65); bottom: -20%; left: 20%; animation-delay: -10s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(6vw, 5vh) scale(1.1); }
+        }
+
+        /* ===== Floating Header ===== */
+        header {
+            position: sticky;
+            top: 14px;
+            z-index: 10;
+            width: min(1050px, calc(100% - 32px));
+            margin: 14px auto 0;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(18px) saturate(160%);
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 999px;
+            box-shadow: 0 10px 30px rgba(120, 90, 180, 0.16);
+            padding: 10px 14px 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        header h2 {
+            font-size: 20px;
+            color: #5b21b6;
+        }
+
+        .back-btn {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 9px 20px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(168, 85, 247, 0.35);
+        }
+
+        /* ===== Main Container ===== */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1050px;
+            margin: 34px auto 50px;
+            padding: 0 20px;
+        }
+
+        .page-intro {
+            background: rgba(255, 255, 255, 0.48);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 20px;
+            padding: 26px 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(120, 90, 180, 0.14);
+        }
+
+        .page-intro h1 {
+            color: #5b21b6;
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .page-intro p {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        /* ===== Flash Messages ===== */
+        .flash-msg {
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #065f46;
+            padding: 13px 18px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(12px);
+        }
+
+        /* ===== Report Cards ===== */
+        .reports-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 22px;
+        }
+
+        .report-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.28));
+            backdrop-filter: blur(20px) saturate(175%);
+            -webkit-backdrop-filter: blur(20px) saturate(175%);
+            border: 1px solid rgba(255, 255, 255, 0.88);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 12px 34px rgba(120, 90, 180, 0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: cardUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes cardUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-top h3 {
+            color: #5b21b6;
+            font-size: 17px;
+        }
+
+        .badge-resolved {
+            background: rgba(16, 185, 129, 0.16);
+            color: #047857;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .meta {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.5;
+        }
+
+        .remark-box {
+            font-size: 13px;
+            color: #334155;
+            background: rgba(255, 255, 255, 0.52);
+            border-left: 3px solid #7c3aed;
+            padding: 9px 12px;
+            border-radius: 8px;
+        }
+
+        /* ===== Star Rating Form ===== */
+        .feedback-section {
+            margin-top: 6px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.7);
+        }
+
+        .feedback-section h4 {
+            font-size: 13px;
+            color: #4c1d95;
+            margin-bottom: 8px;
+        }
+
+        .star-rating {
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .star-rating input {
+            display: none;
+        }
+
+        .star-rating label {
+            font-size: 30px;
+            color: #cbd5e1;
+            cursor: pointer;
+            line-height: 1;
+            transition: transform 0.15s ease, color 0.15s ease;
+        }
+
+        .star-rating label:hover,
+        .star-rating label:hover ~ label,
+        .star-rating input:checked ~ label {
+            color: #f59e0b;
+            transform: scale(1.14);
+        }
+
+        .feedback-textarea {
+            width: 100%;
+            min-height: 74px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            background: rgba(255, 255, 255, 0.75);
+            font-family: inherit;
+            font-size: 13px;
+            color: #1e1b4b;
+            resize: vertical;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .feedback-textarea:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(147, 51, 234, 0.28);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.96;
+        }
+
+        /* ===== Submitted Feedback Display ===== */
+        .submitted-box {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 13px;
+            color: #065f46;
+        }
+
+        .stars-display {
+            color: #f59e0b;
+            font-size: 19px;
+            letter-spacing: 2px;
+            margin: 4px 0;
+        }
+
+        .submitted-comment {
+            color: #334155;
+            font-style: italic;
+            margin-top: 4px;
+        }
+
+        .empty-state {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 20px;
+            padding: 40px 24px;
+            text-align: center;
+            color: #475569;
+        }
+
+        .empty-state h3 {
+            color: #5b21b6;
+            margin-bottom: 8px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .report-card { animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+    </div>
+
+    <header>
+        <h2>⭐ Feedback & Rating</h2>
+        <a href="{{ url_for('citizen_dashboard') }}" class="back-btn">← Back to Dashboard</a>
+    </header>
+
+    <div class="container">
+
+        <div class="page-intro">
+            <h1>Rate Resolved Complaints</h1>
+            <p>Share your experience after a reported garbage issue has been resolved. Your feedback helps keep our city cleaner!</p>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="flash-msg">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if reports %}
+            <div class="reports-grid">
+                {% for report in reports %}
+                    <div class="report-card">
+                        <div class="card-top">
+                            <h3>{{ report.category }}</h3>
+                            <span class="badge-resolved">Resolved</span>
+                        </div>
+
+                        <div class="meta">
+                            <div><strong>📍 Location:</strong> {{ report.location }}</div>
+                            <div><strong>📝 Description:</strong> {{ report.description }}</div>
+                            <div><strong>🕒 Reported:</strong> {{ report.created_at }}</div>
+                        </div>
+
+                        {% if report.admin_remark %}
+                            <div class="remark-box">
+                                <strong>Admin Remark:</strong> {{ report.admin_remark }}
+                            </div>
+                        {% endif %}
+
+                        <div class="feedback-section">
+                            {% if report.rating %}
+                                <div class="submitted-box">
+                                    <strong>Thank you for your feedback!</strong>
+                                    <div class="stars-display">
+                                        {{ '★' * report.rating }}{{ '☆' * (5 - report.rating) }}
+                                    </div>
+                                    {% if report.feedback %}
+                                        <p class="submitted-comment">"{{ report.feedback }}"</p>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <h4>How was the cleanup resolution?</h4>
+                                <form method="POST" action="{{ url_for('citizen_feedback') }}">
+                                    <input type="hidden" name="complaint_id" value="{{ report.id }}">
+
+                                    <div class="star-rating">
+                                        <input type="radio" id="s5-{{ report.id }}" name="rating" value="5" required>
+                                        <label for="s5-{{ report.id }}" title="5 stars">★</label>
+                                        <input type="radio" id="s4-{{ report.id }}" name="rating" value="4">
+                                        <label for="s4-{{ report.id }}" title="4 stars">★</label>
+                                        <input type="radio" id="s3-{{ report.id }}" name="rating" value="3">
+                                        <label for="s3-{{ report.id }}" title="3 stars">★</label>
+                                        <input type="radio" id="s2-{{ report.id }}" name="rating" value="2">
+                                        <label for="s2-{{ report.id }}" title="2 stars">★</label>
+                                        <input type="radio" id="s1-{{ report.id }}" name="rating" value="1">
+                                        <label for="s1-{{ report.id }}" title="1 star">★</label>
+                                    </div>
+
+                                    <textarea class="feedback-textarea" name="feedback"
+                                              placeholder="Write optional comments about the cleanup..."></textarea>
+
+                                    <button type="submit" class="submit-btn">Submit Feedback</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No resolved complaints yet</h3>
+                <p>Once one of your reported garbage issues is marked as Resolved, it will appear here for your rating and feedback.</p>
+            </div>
+        {% endif %}
+
+    </div>
+
+</body>
+</html>

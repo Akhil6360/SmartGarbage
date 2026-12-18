@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | Smart Garbage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(55px);
+            opacity: 0.78;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 180, 230, 0.85); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(180, 220, 250, 0.9); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 240, 180, 0.85); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(180, 245, 230, 0.85); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.35);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.5);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.65);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.6);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.55);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.6);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== extra-deep glassmorphic header & form card ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 4px 24px rgba(120, 90, 180, 0.12);
+            padding: 18px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            color: #5b21b6;
+            font-size: 24px;
+        }
+
+        .back {
+            color: white;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            padding: 10px 20px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.28);
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .back:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.16));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 38px 36px;
+            border-radius: 18px;
+            box-shadow: 0 12px 38px rgba(120, 90, 180, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.34), transparent 55%);
+            pointer-events: none;
+        }
+
+        h1 {
+            color: #5b21b6;
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 26px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #475569;
+            margin-bottom: 28px;
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        form {
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #1e1b4b;
+            font-size: 14px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.48);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: Arial, sans-serif;
+            color: #1e1b4b;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #a855f7;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 6px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(168, 85, 247, 0.3);
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .save-btn:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+        }
+
+        .cancel {
+            display: block;
+            text-align: center;
+            margin-top: 18px;
+            color: #7c3aed;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .cancel:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            background: rgba(254, 226, 226, 0.72);
+            border: 1px solid rgba(248, 113, 113, 0.85);
+            color: #991b1b;
+            font-weight: bold;
+            text-align: center;
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            color: #64748b;
+            margin: 30px 0;
+            font-size: 14px;
+        }
+
+        @media(max-width: 600px) {
+            .card {
+                padding: 25px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <header>
+        <h2>♻ Smart Garbage</h2>
+
+        <a href="{{ url_for('citizen_profile') }}" class="back">
+            My Profile
+        </a>
+    </header>
+
+    <div class="container">
+
+        <div class="card">
+
+            <h1>✏ Edit My Profile</h1>
+
+            <p class="subtitle">
+                Update your registered account information
+            </p>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="message">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('citizen_edit_profile') }}">
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input
+                        type="text"
+                        name="name"
+                        value="{{ citizen.name }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input
+                        type="email"
+                        name="email"
+                        value="{{ citizen.email }}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input
+                        type="tel"
+                        name="phone"
+                        value="{{ citizen.phone }}"
+                        maxlength="10"
+                        pattern="[0-9]{10}"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea
+                        name="address"
+                        required
+                    >{{ citizen.address }}</textarea>
+                </div>
+
+                <button type="submit" class="save-btn">
+                    Save Changes
+                </button>
+
+            </form>
+
+            <a href="{{ url_for('citizen_profile') }}" class="cancel">
+                Cancel
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Smart Garbage Collection Management System © 2026
+    </div>
+
+</body>
+</html>

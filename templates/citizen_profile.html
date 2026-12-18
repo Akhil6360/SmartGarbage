@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | Smart Garbage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(55px);
+            opacity: 0.78;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 180, 230, 0.85); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(180, 220, 250, 0.9); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 240, 180, 0.85); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(180, 245, 230, 0.85); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.35);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.5);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.65);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.6);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.55);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.6);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== extra-deep glassmorphic header & profile card ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 4px 24px rgba(120, 90, 180, 0.12);
+            padding: 18px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            color: #5b21b6;
+            font-size: 24px;
+        }
+
+        .back, .edit-btn {
+            color: white;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            padding: 10px 20px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.28);
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .back:hover, .edit-btn:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 750px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .profile-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.16));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 38px 36px;
+            border-radius: 18px;
+            box-shadow: 0 12px 38px rgba(120, 90, 180, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .profile-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .profile-card::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.34), transparent 55%);
+            pointer-events: none;
+        }
+
+        .profile-heading {
+            text-align: center;
+            margin-bottom: 28px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .avatar {
+            width: 92px;
+            height: 92px;
+            background: linear-gradient(135deg, rgba(214, 51, 255, 0.2), rgba(106, 123, 255, 0.25));
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            color: #5b21b6;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 42px;
+            margin: 0 auto 15px;
+            box-shadow: 0 8px 24px rgba(120, 90, 180, 0.18);
+        }
+
+        h1 {
+            color: #5b21b6;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        .profile-heading p {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .detail {
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            background: rgba(255, 255, 255, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            border-radius: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .detail label {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 6px;
+        }
+
+        .detail p {
+            color: #1e1b4b;
+            font-size: 16px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 26px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
+
+        .edit-btn {
+            padding: 13px 28px;
+            font-size: 15px;
+        }
+
+        .footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            color: #64748b;
+            margin: 30px 0;
+            font-size: 14px;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            background: rgba(233, 213, 255, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            color: #5b21b6;
+            font-weight: bold;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media(max-width: 600px) {
+            .profile-card {
+                padding: 25px 20px;
+            }
+
+            header {
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <header>
+        <h2>♻ Smart Garbage</h2>
+
+        <a href="{{ url_for('citizen_dashboard') }}" class="back">
+            Dashboard
+        </a>
+    </header>
+
+    <div class="container">
+
+        <div class="profile-card">
+
+            <div class="profile-heading">
+                <div class="avatar">👤</div>
+                <h1>My Profile</h1>
+                <p>Your registered citizen account information</p>
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="message">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <div class="detail">
+                <label>Citizen ID</label>
+                <p>{{ citizen.id }}</p>
+            </div>
+
+            <div class="detail">
+                <label>Full Name</label>
+                <p>{{ citizen.name }}</p>
+            </div>
+
+            <div class="detail">
+                <label>Email Address</label>
+                <p>{{ citizen.email }}</p>
+            </div>
+
+            <div class="detail">
+                <label>Phone Number</label>
+                <p>{{ citizen.phone }}</p>
+            </div>
+
+            <div class="detail">
+                <label>Address</label>
+                <p>{{ citizen.address or 'Not provided' }}</p>
+            </div>
+
+            <div class="detail">
+                <label>Account Created</label>
+                <p>{{ citizen.created_at }}</p>
+            </div>
+
+            <div class="actions">
+                <a href="{{ url_for('citizen_edit_profile') }}" class="edit-btn">
+                    ✏ Edit Profile
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Smart Garbage Collection Management System © 2026
+    </div>
+
+</body>
+</html>

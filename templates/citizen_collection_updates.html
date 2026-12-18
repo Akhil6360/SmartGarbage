@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collection Updates | Smart Garbage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(55px);
+            opacity: 0.78;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 180, 230, 0.85); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(180, 220, 250, 0.9); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 240, 180, 0.85); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(180, 245, 230, 0.85); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.35);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.5);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.65);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.6);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.55);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.6);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== extra-deep glassmorphic header ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 4px 24px rgba(120, 90, 180, 0.12);
+            padding: 18px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h2 {
+            color: #5b21b6;
+            font-size: 24px;
+        }
+
+        .header-links {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header-links a {
+            color: #5b21b6;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 9px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .header-links a:hover {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .page-heading {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            border-radius: 16px;
+            padding: 26px 30px;
+            margin-bottom: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .page-heading::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .page-heading h1 {
+            color: #5b21b6;
+            margin-bottom: 8px;
+            font-size: 26px;
+        }
+
+        .page-heading p {
+            color: #475569;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-left: 5px solid #a855f7;
+            padding: 22px;
+            border-radius: 15px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            transition: transform 0.25s ease, background 0.25s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.22));
+        }
+
+        .summary-card h3 {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .summary-card p {
+            font-size: 28px;
+            font-weight: bold;
+            color: #5b21b6;
+        }
+
+        .section-heading {
+            color: #5b21b6;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .collection-list {
+            display: grid;
+            gap: 22px;
+        }
+
+        .collection-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-left: 5px solid #a855f7;
+            padding: 26px;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .collection-card::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.3), transparent 55%);
+            pointer-events: none;
+        }
+
+        .collection-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+        }
+
+        .collection-top h3 {
+            color: #5b21b6;
+            font-size: 20px;
+        }
+
+        .details {
+            color: #334155;
+            font-size: 14px;
+            line-height: 1.8;
+            margin: 8px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .details strong {
+            color: #1e1b4b;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .pending {
+            background: rgba(254, 243, 199, 0.78);
+            border: 1px solid rgba(251, 191, 36, 0.85);
+            color: #92400e;
+        }
+
+        .in-progress {
+            background: rgba(219, 234, 254, 0.78);
+            border: 1px solid rgba(96, 165, 250, 0.85);
+            color: #1d4ed8;
+        }
+
+        .completed {
+            background: rgba(220, 252, 231, 0.78);
+            border: 1px solid rgba(52, 211, 153, 0.85);
+            color: #166534;
+        }
+
+        .report-image {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            max-height: 220px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-top: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 6px 20px rgba(120, 90, 180, 0.16);
+        }
+
+        .admin-remark {
+            margin-top: 16px;
+            padding: 15px 18px;
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            color: #5b21b6;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .empty-message {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 40px 20px;
+            text-align: center;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.15);
+        }
+
+        .empty-message h3 {
+            color: #5b21b6;
+            margin-bottom: 10px;
+        }
+
+        .empty-message p {
+            color: #475569;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 28px;
+            padding: 12px 22px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.3);
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .back-button:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+        }
+
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            margin-top: 35px;
+            font-size: 14px;
+        }
+
+        @media(max-width: 600px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .container {
+                margin-top: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <header>
+        <h2>♻ Smart Garbage</h2>
+
+        <div class="header-links">
+            <a href="{{ url_for('citizen_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('citizen_logout') }}">Logout</a>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <div class="page-heading">
+            <h1>🚛 Collection Updates</h1>
+            <p>
+                Track the progress of garbage reports you have submitted.
+                Check whether your reports are pending, being processed,
+                or completed.
+            </p>
+        </div>
+
+        {% set pending_count = reports|selectattr('status', 'equalto', 'Pending')|list|length %}
+        {% set progress_count = reports|selectattr('status', 'equalto', 'In Progress')|list|length %}
+        {% set completed_count = reports|selectattr('status', 'equalto', 'Completed')|list|length %}
+
+        <div class="summary">
+
+            <div class="summary-card">
+                <h3>My Total Reports</h3>
+                <p>{{ reports|length }}</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Pending</h3>
+                <p>{{ pending_count }}</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>In Progress</h3>
+                <p>{{ progress_count }}</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Completed</h3>
+                <p>{{ completed_count }}</p>
+            </div>
+
+        </div>
+
+        <h2 class="section-heading">
+            My Report History
+        </h2>
+
+        {% if reports %}
+
+        <div class="collection-list">
+
+            {% for item in reports %}
+
+            <div class="collection-card">
+
+                <div class="collection-top">
+
+                    <h3>
+                        ♻ Report #{{ item.id }} - {{ item.category }}
+                    </h3>
+
+                    {% if item.status == 'Pending' %}
+
+                        <span class="status pending">
+                            Pending
+                        </span>
+
+                    {% elif item.status == 'In Progress' %}
+
+                        <span class="status in-progress">
+                            In Progress
+                        </span>
+
+                    {% elif item.status == 'Completed' %}
+
+                        <span class="status completed">
+                            Completed
+                        </span>
+
+                    {% else %}
+
+                        <span class="status pending">
+                            {{ item.status }}
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="details">
+                    <strong>📍 Report Location:</strong>
+                    {{ item.location or 'Not available' }}
+                </div>
+
+                <div class="details">
+                    <strong>📝 Description:</strong>
+                    {{ item.description }}
+                </div>
+
+                <div class="details">
+                    <strong>📅 Report Submitted:</strong>
+                    {{ item.created_at or 'Not available' }}
+                </div>
+
+                {% if item.image_filename %}
+
+                <div class="details">
+                    <strong>📷 Uploaded Garbage Photo:</strong>
+
+                    <img
+                        src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}"
+                        alt="Garbage report photo"
+                        class="report-image"
+                    >
+                </div>
+
+                {% endif %}
+
+                {% if item.admin_remark %}
+
+                <div class="admin-remark">
+                    <strong>👨‍💼 Admin Remark:</strong><br>
+                    {{ item.admin_remark }}
+                </div>
+
+                {% else %}
+
+                <div class="details">
+                    <strong>Admin Remark:</strong>
+                    No remarks added yet.
+                </div>
+
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-message">
+            <h3>📭 No Reports Yet</h3>
+            <p>
+                You have not reported any garbage problems yet.
+                Your submitted reports and their updates will appear here.
+            </p>
+        </div>
+
+        {% endif %}
+
+        <a href="{{ url_for('citizen_dashboard') }}" class="back-button">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+
+    <footer>
+        Smart Garbage Collection Management System © 2026
+    </footer>
+
+</body>
+</html>

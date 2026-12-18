@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dashboard | Smart Garbage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.7;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 190, 235, 0.8); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(190, 225, 245, 0.85); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 245, 190, 0.8); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(190, 245, 235, 0.8); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.3);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.45);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.6);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.55);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.5);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.55);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== glassmorphic header & layout ===== */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 4px 20px rgba(120, 90, 180, 0.1);
+            padding: 18px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h2 {
+            color: #5b21b6;
+            font-size: 24px;
+        }
+
+        .logout {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .logout:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1150px;
+            margin: 30px auto;
+            padding: 0 20px 40px;
+        }
+
+        /* ===== welcome card ===== */
+        .welcome {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            padding: 28px 32px;
+            border-radius: 15px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 32px rgba(120, 90, 180, 0.14);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .welcome h2 {
+            color: #5b21b6;
+            font-size: 26px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        /* ===== stats grid ===== */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.38);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-left: 5px solid #a855f7;
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(120, 90, 180, 0.14);
+            transition: transform 0.25s ease, background 0.25s ease;
+        }
+
+        .stat:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.55);
+        }
+
+        .stat h3 {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 30px;
+            margin-top: 10px;
+            color: #5b21b6;
+        }
+
+        /* ===== sections & task cards ===== */
+        .section {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            padding: 26px;
+            border-radius: 15px;
+            margin-bottom: 26px;
+            box-shadow: 0 8px 32px rgba(120, 90, 180, 0.14);
+        }
+
+        .section h2 {
+            color: #5b21b6;
+            margin-bottom: 16px;
+            font-size: 22px;
+        }
+
+        .task {
+            background: rgba(255, 255, 255, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            margin: 16px 0;
+            box-shadow: 0 4px 16px rgba(120, 90, 180, 0.08);
+        }
+
+        .task.overdue {
+            border: 1px solid rgba(248, 113, 113, 0.7);
+            background: rgba(254, 226, 226, 0.45);
+        }
+
+        .task h3 {
+            color: #5b21b6;
+            margin-bottom: 10px;
+            font-size: 19px;
+        }
+
+        .task p {
+            margin: 8px 0;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 12px;
+            background: rgba(124, 58, 237, 0.12);
+            color: #6d28d9;
+            border: 1px solid rgba(124, 58, 237, 0.25);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .deadline {
+            margin: 14px 0;
+            padding: 14px;
+            border-radius: 10px;
+            background: rgba(239, 246, 255, 0.65);
+            border: 1px solid rgba(191, 219, 254, 0.8);
+            color: #1e40af;
+        }
+
+        .deadline.overdue-deadline {
+            background: rgba(254, 226, 226, 0.75);
+            border-color: rgba(252, 165, 165, 0.9);
+            color: #b91c1c;
+        }
+
+        .deadline.completed-deadline {
+            background: rgba(236, 253, 245, 0.75);
+            border-color: rgba(167, 243, 208, 0.9);
+            color: #047857;
+        }
+
+        .deadline-label {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 6px;
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .overdue-label {
+            background: #dc2626;
+            color: white;
+        }
+
+        .completed-label {
+            background: #7c3aed;
+            color: white;
+        }
+
+        form {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.7);
+        }
+
+        select {
+            padding: 10px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 8px;
+            margin-top: 8px;
+            color: #1e1b4b;
+            font-weight: 500;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #a855f7;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 8px;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+        }
+
+        .empty {
+            color: #475569;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        .history-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.48);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: 10px;
+        }
+
+        .history-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .history-item p {
+            margin-top: 6px;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        @media(max-width: 600px) {
+            header { padding: 18px; }
+            .section { padding: 18px; }
+            select { width: 100%; margin-bottom: 8px; }
+            button { margin-left: 0; width: 100%; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <header>
+        <h2>🚛 Smart Garbage - Driver Panel</h2>
+        <a class="logout" href="{{ url_for('driver_logout') }}">Logout</a>
+    </header>
+
+    <div class="container">
+
+        <div class="welcome">
+            <h2>Welcome, {{ name }}!</h2>
+            <p>View your assigned garbage collection tasks, check deadlines and update their status.</p>
+        </div>
+
+        <div class="stats">
+
+            <div class="stat">
+                <h3>Total Assigned Tasks</h3>
+                <strong>{{ total_tasks }}</strong>
+            </div>
+
+            <div class="stat">
+                <h3>Pending</h3>
+                <strong>{{ pending_tasks }}</strong>
+            </div>
+
+            <div class="stat">
+                <h3>In Progress</h3>
+                <strong>{{ ongoing_tasks }}</strong>
+            </div>
+
+            <div class="stat">
+                <h3>Completed</h3>
+                <strong>{{ completed_tasks }}</strong>
+            </div>
+
+        </div>
+
+        <!-- ACTIVE COLLECTION TASKS -->
+
+        <div class="section">
+
+            <h2>📋 My Collection Tasks</h2>
+
+            {% set active_tasks = tasks | rejectattr('collection_status', 'equalto', 'Completed') | list %}
+
+            {% if active_tasks %}
+
+                {% for task in active_tasks %}
+
+                    {% set is_overdue = task.due_at and task.due_at < now() %}
+
+                    <div class="task {% if is_overdue %}overdue{% endif %}">
+
+                        <h3>{{ task.bin_name }}</h3>
+
+                        <p>
+                            <strong>Task ID:</strong> #{{ task.id }}
+                        </p>
+
+                        <p>
+                            <strong>Location:</strong> {{ task.location }}
+                        </p>
+
+                        <p>
+                            <strong>Assigned To:</strong>
+                            {{ task.assigned_to or 'Not assigned' }}
+                        </p>
+
+                        <p>
+                            <strong>Current Status:</strong>
+                            <span class="status">
+                                {{ task.collection_status }}
+                            </span>
+                        </p>
+
+                        <!-- DEADLINE DISPLAY -->
+
+                        <div class="deadline {% if is_overdue %}overdue-deadline{% endif %}">
+
+                            <strong>⏰ Collection Deadline:</strong>
+
+                            {% if task.due_at %}
+
+                                <p>
+                                    {{ task.due_at.strftime('%d %B %Y') }}
+                                </p>
+
+                                <p>
+                                    {{ task.due_at.strftime('%I:%M %p') }}
+                                </p>
+
+                                {% if is_overdue %}
+                                    <span class="deadline-label overdue-label">
+                                        OVERDUE
+                                    </span>
+                                {% else %}
+                                    <span class="deadline-label">
+                                        DEADLINE SET
+                                    </span>
+                                {% endif %}
+
+                            {% else %}
+
+                                <p>Deadline not set</p>
+
+                            {% endif %}
+
+                        </div>
+
+                        <!-- UPDATE STATUS -->
+
+                        <form method="POST"
+                              action="{{ url_for('driver_update_collection', collection_id=task.id) }}">
+
+                            <label>
+                                <strong>Update Status:</strong>
+                            </label>
+
+                            <br>
+
+                            <select name="collection_status" required>
+
+                                <option value="Pending"
+                                    {% if task.collection_status == 'Pending' %}selected{% endif %}>
+                                    Pending
+                                </option>
+
+                                <option value="In Progress"
+                                    {% if task.collection_status == 'In Progress' %}selected{% endif %}>
+                                    In Progress
+                                </option>
+
+                                <option value="Completed">
+                                    Completed
+                                </option>
+
+                            </select>
+
+                            <button type="submit">
+                                Update Task
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="empty">
+                    No active collection tasks assigned to you.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <!-- COLLECTION HISTORY -->
+
+        <div class="section">
+
+            <h2>✅ Collection History</h2>
+
+            {% if history %}
+
+                {% for task in history %}
+
+                    <div class="history-item">
+
+                        <strong>{{ task.bin_name }}</strong>
+                        — {{ task.location }}
+
+                        <span class="status">Completed</span>
+
+                        <p>
+                            Task ID: #{{ task.id }}
+                        </p>
+
+                        {% if task.due_at %}
+                            <p>
+                                <strong>Deadline:</strong>
+                                {{ task.due_at.strftime('%d %B %Y, %I:%M %p') }}
+                            </p>
+                        {% endif %}
+
+                        {% if task.completed_at %}
+                            <p>
+                                <strong>Completed at:</strong>
+                                {{ task.completed_at }}
+                            </p>
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="empty">
+                    You have not completed any collection tasks yet.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</body>
+</html>

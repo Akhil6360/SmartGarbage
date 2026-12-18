@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste | Bin Monitoring</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.dashboard-body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #eef2ff;
+            color: #1e1b4b;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== UNIQUE BACKGROUND: SONAR RINGS + IOT DOT-MATRIX MESH ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            background: radial-gradient(circle at 20% 20%, #f5f3ff 0%, #e0f2fe 48%, #ede9fe 100%);
+        }
+
+        /* Subtle IoT Sensor Dot Matrix */
+        .dot-matrix {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(79, 70, 229, 0.14) 1.4px, transparent 1.4px);
+            background-size: 32px 32px;
+            animation: matrixDrift 28s linear infinite;
+        }
+
+        @keyframes matrixDrift {
+            from { background-position: 0 0; }
+            to   { background-position: 64px 32px; }
+        }
+
+        /* Expanding Sonar Pings */
+        .sonar-origin {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .sonar-origin.o1 { top: 22%; left: 68%; }
+        .sonar-origin.o2 { top: 76%; left: 26%; }
+
+        .sonar-wave {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid rgba(16, 185, 129, 0.42);
+            transform: translate(-50%, -50%) scale(0.2);
+            opacity: 0;
+            animation: sonarExpand 6.5s ease-out infinite;
+        }
+        .sonar-origin.o1 .w2 { animation-delay: 2.1s; border-color: rgba(99, 102, 241, 0.38); }
+        .sonar-origin.o1 .w3 { animation-delay: 4.2s; border-color: rgba(6, 182, 212, 0.38); }
+        .sonar-origin.o2 .w1 { animation-delay: 1s; border-color: rgba(168, 85, 247, 0.36); }
+        .sonar-origin.o2 .w2 { animation-delay: 3.5s; border-color: rgba(16, 185, 129, 0.36); }
+
+        @keyframes sonarExpand {
+            0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 0.75; }
+            100% { transform: translate(-50%, -50%) scale(13); opacity: 0; }
+        }
+
+        /* Soft Floating Telemetry Blobs */
+        .mist {
+            position: absolute;
+            width: 44vmax;
+            height: 44vmax;
+            border-radius: 50%;
+            filter: blur(85px);
+            opacity: 0.45;
+            animation: mistFloat 20s ease-in-out infinite alternate;
+        }
+        .mist.m1 { background: rgba(56, 189, 248, 0.55); top: -15%; right: -10%; }
+        .mist.m2 { background: rgba(167, 139, 250, 0.55); bottom: -18%; left: 10%; animation-delay: -10s; }
+
+        @keyframes mistFloat {
+            0%   { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-6vw, 5vh) scale(1.12); }
+        }
+
+        /* ===== extra-deep glassmorphic sidebar ===== */
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 260px;
+            flex-shrink: 0;
+            z-index: 10;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.2));
+            backdrop-filter: blur(22px) saturate(170%);
+            -webkit-backdrop-filter: blur(22px) saturate(170%);
+            border-right: 1px solid rgba(255, 255, 255, 0.78);
+            box-shadow: 4px 0 30px rgba(79, 70, 229, 0.12), inset -1px 0 0 rgba(255, 255, 255, 0.5);
+            padding: 28px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            color: #5b21b6;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-subtitle {
+            color: #475569;
+            font-size: 13px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            color: #1e1b4b;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s;
+        }
+
+        .sidebar nav a:hover {
+            background: rgba(255, 255, 255, 0.55);
+            border-color: rgba(255, 255, 255, 0.85);
+            color: #7c3aed;
+            transform: translateX(4px);
+        }
+
+        .sidebar nav a.active {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
+        }
+
+        .logout {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.42);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            color: #dc2626;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 11px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        /* ===== main dashboard area ===== */
+        .dashboard-main {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            padding: 32px 36px;
+            max-width: 1350px;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.22));
+            backdrop-filter: blur(22px) saturate(170%);
+            -webkit-backdrop-filter: blur(22px) saturate(170%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 10px 35px rgba(79, 70, 229, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+            border-radius: 18px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+            animation: slideFadeDown 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes slideFadeDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .dashboard-header::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #10b981, #06b6d4, #6366f1, #d633ff, #10b981);
+            background-size: 200% 100%;
+            animation: topFlow 6s linear infinite;
+        }
+
+        @keyframes topFlow {
+            from { background-position: 0% 0; }
+            to   { background-position: 200% 0; }
+        }
+
+        .dashboard-header h1 {
+            color: #5b21b6;
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .dashboard-header p {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .admin-profile {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.3);
+        }
+
+        /* ===== monitor section & glass bin cards ===== */
+        .monitor-section > h2 {
+            color: #5b21b6;
+            font-size: 22px;
+            margin-bottom: 6px;
+        }
+
+        .monitor-section > p {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 22px;
+        }
+
+        .bin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 24px;
+        }
+
+        .bin-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22));
+            backdrop-filter: blur(22px) saturate(175%);
+            -webkit-backdrop-filter: blur(22px) saturate(175%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 10px 35px rgba(79, 70, 229, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+            transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+            overflow: hidden;
+            animation: cardPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes cardPopIn {
+            from { opacity: 0; transform: translateY(18px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Breathing red glow when a bin is Full */
+        .bin-card.is-full {
+            border-color: rgba(239, 68, 68, 0.55);
+            animation: cardPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both,
+                       criticalPulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes criticalPulse {
+            0%, 100% { box-shadow: 0 10px 30px rgba(239, 68, 68, 0.16); }
+            50%      { box-shadow: 0 12px 38px rgba(239, 68, 68, 0.38); }
+        }
+
+        /* Flash sweep when live data updates */
+        .bin-card.data-flash::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+            animation: flashSweep 0.7s ease-out forwards;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        @keyframes flashSweep {
+            from { transform: translateX(-100%); }
+            to   { transform: translateX(100%); }
+        }
+
+        .bin-card:hover {
+            transform: translateY(-6px);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.32));
+            box-shadow: 0 18px 42px rgba(79, 70, 229, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .bin-card h3 {
+            color: #5b21b6;
+            font-size: 19px;
+        }
+
+        /* Pulsing sensor dot */
+        .sensor-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            flex-shrink: 0;
+            animation: pingGreen 2.2s ease-out infinite;
+        }
+        .bin-card.is-nearly .sensor-dot {
+            background: #f59e0b;
+            animation: pingAmber 1.6s ease-out infinite;
+        }
+        .bin-card.is-full .sensor-dot {
+            background: #ef4444;
+            animation: pingRed 1s ease-out infinite;
+        }
+
+        @keyframes pingGreen {
+            0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70%  { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        @keyframes pingAmber {
+            0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            70%  { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+        @keyframes pingRed {
+            0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.85); }
+            70%  { box-shadow: 0 0 0 11px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .location-value {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .fill-value {
+            font-size: 36px;
+            color: #1e1b4b;
+            margin-bottom: 12px;
+        }
+
+        .progress {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            box-shadow: inset 0 2px 4px rgba(79, 70, 229, 0.12);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399, #10b981);
+            background-size: 200% 100%;
+            border-radius: 20px;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: liquidShimmer 2.8s linear infinite;
+        }
+
+        .bin-card.is-nearly .progress-fill {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+            background-size: 200% 100%;
+        }
+
+        .bin-card.is-full .progress-fill {
+            background: linear-gradient(90deg, #ef4444, #f87171, #ef4444);
+            background-size: 200% 100%;
+        }
+
+        @keyframes liquidShimmer {
+            from { background-position: 200% 0; }
+            to   { background-position: 0% 0; }
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #047857;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 14px;
+        }
+        .bin-card.is-nearly .status {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: rgba(245, 158, 11, 0.4);
+            color: #b45309;
+        }
+        .bin-card.is-full .status {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #b91c1c;
+        }
+
+        .bin-card p:not(.location-value) {
+            color: #334155;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .bin-card small {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.55);
+        }
+
+        #empty-message {
+            background: rgba(255, 255, 255, 0.42);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 24px;
+            border-radius: 15px;
+            color: #475569;
+        }
+
+        #refresh-message {
+            display: inline-block;
+            margin-top: 28px;
+            padding: 10px 18px;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 25px;
+            color: #1e1b4b;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 4px 16px rgba(79, 70, 229, 0.12);
+        }
+
+        /* ===== glassmorphic sliding alert notification ===== */
+        .bin-alert-toast {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            width: 340px;
+            max-width: calc(100vw - 40px);
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 235, 238, 0.62));
+            backdrop-filter: blur(24px) saturate(170%);
+            -webkit-backdrop-filter: blur(24px) saturate(170%);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-left: 6px solid #e53935;
+            border-radius: 15px;
+            box-shadow: 0 12px 38px rgba(220, 38, 38, 0.22);
+            z-index: 9999;
+
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+
+            transform: translateX(130%);
+            opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+        }
+
+        .bin-alert-toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .alert-icon { font-size: 30px; }
+        .alert-content { flex: 1; }
+        .alert-content h3 { margin: 0 0 8px; color: #d32f2f; }
+        .alert-content p { margin: 0; color: #1e1b4b; line-height: 1.5; font-size: 14px; }
+        .alert-close { border: none; background: transparent; font-size: 22px; cursor: pointer; color: #475569; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dot-matrix, .sonar-wave, .mist, .dashboard-header,
+            .dashboard-header::before, .bin-card, .sensor-dot,
+            .progress-fill {
+                animation: none !important;
+            }
+        }
+
+        @media (max-width: 850px) {
+            body.dashboard-body { flex-direction: column; }
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            }
+            .sidebar nav { flex-direction: row; flex-wrap: wrap; }
+            .dashboard-main { padding: 22px; }
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- UNIQUE BACKGROUND: Dot-Matrix Sensor Mesh + Expanding Sonar Pings -->
+    <div class="bg" aria-hidden="true">
+        <div class="mist m1"></div>
+        <div class="mist m2"></div>
+        <div class="dot-matrix"></div>
+        <div class="sonar-origin o1">
+            <span class="sonar-wave w1"></span>
+            <span class="sonar-wave w2"></span>
+            <span class="sonar-wave w3"></span>
+        </div>
+        <div class="sonar-origin o2">
+            <span class="sonar-wave w1"></span>
+            <span class="sonar-wave w2"></span>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <h2>♻ Smart Waste</h2>
+        <p class="sidebar-subtitle">Management System</p>
+
+        <nav>
+            <a href="/dashboard">🏠 Overview</a>
+            <a href="/monitoring" class="active">🗑 Bin Monitoring</a>
+            <a href="{{ url_for('alerts') }}"> 🔔 Alerts </a>
+            <a href="{{ url_for('manage_bins') }}">📍 Manage Bins</a>
+            <a href="{{ url_for('collections') }}"> 🚛 Collection </a>
+            <a href="{{ url_for('analytics') }}">📊 Analytics</a>
+            <a href="{{ url_for('citizen_reports') }}">📢 Citizen Reports</a>
+        </nav>
+
+        <a href="/logout" class="logout">↪ Logout</a>
+    </aside>
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+            <div>
+                <h1>Live Bin Monitoring</h1>
+                <p>Monitor dustbin levels and collection status.</p>
+            </div>
+
+            <div class="admin-profile">
+                👤 {{ name }}
+            </div>
+        </header>
+
+        <section class="monitor-section">
+
+            <h2>Connected Dustbins</h2>
+            <p>Latest readings from your connected dustbins.</p>
+
+            <div class="bin-grid" id="bin-container">
+
+                {% for bin in readings %}
+
+                <div class="bin-card {% if bin.status == 'Full' %}is-full{% elif bin.status == 'Nearly Full' %}is-nearly{% endif %}" id="bin-{{ bin.bin_name }}">
+
+                    <div class="card-head">
+                        <h3>🗑 {{ bin.bin_name }}</h3>
+                        <span class="sensor-dot" title="Sensor live"></span>
+                    </div>
+
+                    <p class="location-value">
+                        📍 {{ bin.location }}
+                    </p>
+
+                    <h1 class="fill-value">
+                        {{ "%.1f"|format(bin.fill_percentage) }}%
+                    </h1>
+
+                    <div class="progress">
+                        <div class="progress-fill"
+                        style="width: {{ [[bin.fill_percentage, 0]|max, 100]|min }}%;">
+                        </div>
+                    </div>
+
+                    <span class="status status-value">
+                        {{ bin.status }}
+                    </span>
+
+                    <p>
+                        📏 Distance:
+                        <span class="distance-value">
+                            {{ bin.distance }} cm
+                        </span>
+                    </p>
+
+                    <small>
+                        Last Updated:
+                        <span class="time-value">
+                            {{ bin.created_at }}
+                        </span>
+                    </small>
+
+                </div>
+
+                {% else %}
+
+                <p id="empty-message">
+                    No bin readings available yet.
+                </p>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        <p id="refresh-message">
+            🟢 Connecting to live monitoring...
+        </p>
+
+    </main>
+
+    <!-- Sliding Full Bin Alert -->
+    <div class="bin-alert-toast" id="bin-alert-toast">
+        <div class="alert-icon">🚨</div>
+        <div class="alert-content">
+            <h3>Dustbin Full Alert!</h3>
+            <p id="alert-message">
+                A dustbin is full. Please arrange collection.
+            </p>
+        </div>
+        <button class="alert-close" onclick="closeBinAlert()">×</button>
+    </div>
+
+    <script>
+        let activeFullBins = new Set();
+        let alertTimer = null;
+
+        function showBinAlert(binName) {
+            const toast = document.getElementById("bin-alert-toast");
+            document.getElementById("alert-message").innerText =
+                binName + " is FULL! Please arrange garbage collection.";
+            toast.classList.add("show");
+            clearTimeout(alertTimer);
+            alertTimer = setTimeout(() => {
+                toast.classList.remove("show");
+            }, 7000);
+        }
+
+        function closeBinAlert() {
+            document.getElementById("bin-alert-toast").classList.remove("show");
+            clearTimeout(alertTimer);
+        }
+
+        function applyStatusClass(card, status) {
+            card.classList.remove("is-nearly", "is-full");
+            if (status === "Full") {
+                card.classList.add("is-full");
+            } else if (status === "Nearly Full") {
+                card.classList.add("is-nearly");
+            }
+        }
+
+        function updateBinReadings() {
+            fetch("/view-readings", { cache: "no-store" })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error("Unable to fetch readings");
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const readings = data.readings || [];
+                    const container = document.getElementById("bin-container");
+                    const currentFullBins = new Set();
+
+                    readings.forEach(bin => {
+                        const cardId = "bin-" + bin.bin_name;
+                        let card = document.getElementById(cardId);
+                        let prevTime = card ? card.querySelector(".time-value").innerText : null;
+
+                        if (!card) {
+                            const emptyMessage = document.getElementById("empty-message");
+                            if (emptyMessage) emptyMessage.remove();
+
+                            card = document.createElement("div");
+                            card.className = "bin-card";
+                            card.id = cardId;
+                            card.innerHTML = `
+                                <div class="card-head">
+                                    <h3></h3>
+                                    <span class="sensor-dot" title="Sensor live"></span>
+                                </div>
+                                <p class="location-value"></p>
+                                <h1 class="fill-value"></h1>
+                                <div class="progress">
+                                    <div class="progress-fill"></div>
+                                </div>
+                                <span class="status status-value"></span>
+                                <p>📏 Distance: <span class="distance-value"></span></p>
+                                <small>Last Updated: <span class="time-value"></span></small>
+                            `;
+                            container.appendChild(card);
+                        }
+
+                        const fill = Math.min(100, Math.max(0, Number(bin.fill_percentage) || 0));
+
+                        card.querySelector("h3").innerText = "🗑 " + bin.bin_name;
+                        card.querySelector(".location-value").innerText = "📍 " + (bin.location || "Unknown");
+                        card.querySelector(".fill-value").innerText = fill.toFixed(1) + "%";
+                        card.querySelector(".distance-value").innerText = bin.distance + " cm";
+                        card.querySelector(".status-value").innerText = bin.status;
+                        card.querySelector(".progress-fill").style.width = fill + "%";
+                        card.querySelector(".time-value").innerText = bin.created_at;
+
+                        applyStatusClass(card, bin.status);
+
+                        // Flash card when a new reading arrives
+                        if (prevTime !== null && prevTime !== String(bin.created_at)) {
+                            card.classList.remove("data-flash");
+                            void card.offsetWidth;
+                            card.classList.add("data-flash");
+                        }
+
+                        if (bin.status === "Full") {
+                            currentFullBins.add(bin.bin_name);
+                            if (!activeFullBins.has(bin.bin_name)) {
+                                showBinAlert(bin.bin_name);
+                            }
+                        }
+                    });
+
+                    activeFullBins = currentFullBins;
+
+                    document.getElementById("refresh-message").innerText =
+                        "🟢 Live updates active | Last checked: " +
+                        new Date().toLocaleTimeString();
+                })
+                .catch(error => {
+                    console.error("Monitoring error:", error);
+                    document.getElementById("refresh-message").innerText =
+                        "🔴 Connection error. Retrying...";
+                });
+        }
+
+        updateBinReadings();
+        setInterval(updateBinReadings, 3000);
+    </script>
+
+</body>
+</html>

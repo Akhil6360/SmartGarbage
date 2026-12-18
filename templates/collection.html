@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste | Collection Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.dashboard-body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(55px);
+            opacity: 0.78;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 180, 230, 0.85); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(180, 220, 250, 0.9); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 240, 180, 0.85); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(180, 245, 230, 0.85); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.35);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.5);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.65);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.6);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.55);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.6);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== extra-deep glassmorphic sidebar ===== */
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 260px;
+            flex-shrink: 0;
+            z-index: 10;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.16));
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border-right: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 4px 0 30px rgba(120, 90, 180, 0.14), inset -1px 0 0 rgba(255, 255, 255, 0.4);
+            padding: 28px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            color: #5b21b6;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-subtitle {
+            color: #475569;
+            font-size: 13px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            color: #1e1b4b;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s;
+        }
+
+        .sidebar nav a:hover {
+            background: rgba(255, 255, 255, 0.45);
+            border-color: rgba(255, 255, 255, 0.75);
+            color: #7c3aed;
+            transform: translateX(3px);
+        }
+
+        .sidebar nav a.active {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
+        }
+
+        .logout {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            color: #dc2626;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 11px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        /* ===== main dashboard area ===== */
+        .dashboard-main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            padding: 32px 36px;
+            max-width: 1450px;
+            min-width: 0;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            padding: 25px 30px;
+            margin-bottom: 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .dashboard-header h1 {
+            color: #5b21b6;
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .dashboard-header p {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .admin-profile {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.3);
+        }
+
+        /* ===== flash message ===== */
+        .flash-message {
+            padding: 14px 20px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(233, 213, 255, 0.4));
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-left: 5px solid #a855f7;
+            color: #5b21b6;
+            font-weight: 600;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            box-shadow: 0 6px 20px rgba(120, 90, 180, 0.12);
+        }
+
+        /* ===== summary cards ===== */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 20px;
+            margin-bottom: 26px;
+        }
+
+        .summary-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            padding: 22px 24px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            transition: transform 0.25s ease, background 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .summary-card::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.32), transparent 55%);
+            pointer-events: none;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.22));
+        }
+
+        .summary-card h3 {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .summary-card p {
+            font-size: 30px;
+            font-weight: bold;
+            color: #5b21b6;
+        }
+
+        .overdue-card p {
+            color: #dc2626;
+        }
+
+        /* ===== overdue alert banner ===== */
+        .overdue-alert {
+            padding: 20px 24px;
+            background: linear-gradient(135deg, rgba(254, 226, 226, 0.55), rgba(255, 255, 255, 0.32));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-left: 5px solid #dc2626;
+            color: #991b1b;
+            border-radius: 15px;
+            margin-bottom: 26px;
+            box-shadow: 0 8px 30px rgba(220, 38, 38, 0.14);
+        }
+
+        .overdue-alert h3 {
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .overdue-alert p {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .overdue-alert ul {
+            padding-left: 20px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* ===== collection section & glass table ===== */
+        .collection-section {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 18px;
+            padding: 26px 28px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+        }
+
+        .collection-section h2 {
+            color: #5b21b6;
+            font-size: 22px;
+        }
+
+        .section-description {
+            color: #475569;
+            margin-top: 6px;
+            font-size: 14px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 14px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .collection-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1080px;
+        }
+
+        .collection-table th,
+        .collection-table td {
+            padding: 15px 14px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+            vertical-align: top;
+            font-size: 14px;
+        }
+
+        .collection-table th {
+            background: linear-gradient(90deg, rgba(214, 51, 255, 0.15), rgba(106, 123, 255, 0.15));
+            color: #5b21b6;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .collection-table tbody tr {
+            transition: background 0.2s ease;
+        }
+
+        .collection-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .collection-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .overdue-row {
+            background: rgba(254, 226, 226, 0.45) !important;
+        }
+
+        .overdue-row:hover {
+            background: rgba(254, 226, 226, 0.62) !important;
+        }
+
+        .collection-table input,
+        .collection-table select {
+            padding: 9px 11px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.48);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 8px;
+            width: 100%;
+            margin-bottom: 9px;
+            font-size: 13px;
+            color: #1e1b4b;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .collection-table input:focus,
+        .collection-table select:focus {
+            outline: none;
+            border-color: #a855f7;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18);
+        }
+
+        .collection-table button {
+            padding: 10px 15px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            font-size: 13px;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.28);
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .collection-table button:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+        }
+
+        .task-type {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            color: #5b21b6;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            background: rgba(254, 243, 199, 0.75);
+            border: 1px solid rgba(253, 230, 138, 0.9);
+            color: #92400e;
+        }
+
+        .completed-badge {
+            background: rgba(220, 252, 231, 0.75);
+            border: 1px solid rgba(167, 243, 208, 0.9);
+            color: #166534;
+        }
+
+        .overdue-badge {
+            display: inline-block;
+            background: rgba(254, 226, 226, 0.85);
+            border: 1px solid rgba(252, 165, 165, 0.95);
+            color: #b91c1c;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .deadline-label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+
+        .deadline-display {
+            font-size: 13px;
+            color: #475569;
+            margin-top: 5px;
+        }
+
+        .task-description {
+            max-width: 230px;
+            overflow-wrap: anywhere;
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .empty-message {
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: 14px;
+            margin-top: 20px;
+            color: #475569;
+        }
+
+        .empty-message h3 {
+            color: #5b21b6;
+            margin-bottom: 6px;
+        }
+
+        .no-driver {
+            padding: 14px 18px;
+            background: rgba(254, 243, 199, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 12px;
+            color: #92400e;
+            font-size: 14px;
+            margin-top: 18px;
+        }
+
+        @media (max-width: 850px) {
+            body.dashboard-body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .dashboard-main {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <aside class="sidebar">
+
+        <h2>♻ Smart Waste</h2>
+        <p class="sidebar-subtitle">Management System</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}">🏠 Overview</a>
+
+            <a href="{{ url_for('monitoring') }}">🗑 Bin Monitoring</a>
+
+            <a href="{{ url_for('alerts') }}">🔔 Alerts</a>
+
+            <a href="{{ url_for('manage_bins') }}">📍 Manage Bins</a>
+
+            <a href="{{ url_for('collections') }}" class="active">
+                🚛 Collection
+            </a>
+
+            <a href="{{ url_for('citizen_reports') }}">📢 Citizen Reports</a>
+
+            <a href="{{ url_for('analytics') }}">📊 Analytics</a>
+        </nav>
+
+        <a href="{{ url_for('logout') }}" class="logout">
+            ↪ Logout
+        </a>
+
+    </aside>
+
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+
+            <div>
+                <h1>Collection Management</h1>
+                <p>Assign tasks, set deadlines and monitor collection progress.</p>
+            </div>
+
+            <div class="admin-profile">
+                👤 {{ name }}
+            </div>
+
+        </header>
+
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+
+        <!-- SUMMARY CARDS -->
+
+        <section class="summary-cards">
+
+            <div class="summary-card">
+                <h3>Total Tasks</h3>
+                <p>{{ collections|length }}</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Pending Tasks</h3>
+                <p>
+                    {{ collections|selectattr('collection_status', 'equalto', 'Pending')|list|length }}
+                </p>
+            </div>
+
+            <div class="summary-card">
+                <h3>In Progress</h3>
+                <p>
+                    {{ collections|selectattr('collection_status', 'equalto', 'In Progress')|list|length }}
+                </p>
+            </div>
+
+            <div class="summary-card overdue-card">
+                <h3>Overdue Tasks</h3>
+                <p>{{ overdue_count }}</p>
+            </div>
+
+        </section>
+
+
+        <!-- OVERDUE ALERT -->
+
+        {% if overdue_tasks %}
+
+        <div class="overdue-alert">
+
+            <h3>⚠ Deadline Alert: Overdue Tasks</h3>
+
+            <p>
+                {{ overdue_count }} task(s) have crossed their deadlines
+                and are not yet completed.
+            </p>
+
+            <ul>
+                {% for task in overdue_tasks %}
+                <li>
+                    <strong>{{ task.bin_name }}</strong>
+                    — {{ task.location }}
+                    — Assigned to: {{ task.assigned_to or "Not assigned" }}
+                </li>
+                {% endfor %}
+            </ul>
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- COLLECTION RECORDS -->
+
+        <section class="collection-section">
+
+            <h2>All Collection Tasks</h2>
+
+            <p class="section-description">
+                Assign a registered driver or enter another worker's name.
+                Set a deadline for each task.
+            </p>
+
+
+            {% if collections %}
+
+            <div class="table-wrapper">
+
+                <table class="collection-table">
+
+                    <thead>
+                        <tr>
+                            <th>Task Type</th>
+                            <th>Bin / Complaint</th>
+                            <th>Location</th>
+                            <th>Description</th>
+                            <th>Assigned Worker</th>
+                            <th>Deadline Timeline</th>
+                            <th>Status</th>
+                            <th>Update Task</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for item in collections %}
+
+                        <tr class="{% if item in overdue_tasks %}overdue-row{% endif %}">
+
+                            <td>
+                                <span class="task-type">
+                                    {{ item.task_type or "Bin Collection" }}
+                                </span>
+                            </td>
+
+
+                            <td>
+                                <strong>{{ item.bin_name }}</strong>
+                                <div class="deadline-display">
+                                    Task ID: #{{ item.id }}
+                                </div>
+                            </td>
+
+
+                            <td>
+                                {{ item.location }}
+                            </td>
+
+
+                            <td>
+                                <div class="task-description">
+                                    {{ item.task_description or "Regular waste collection" }}
+                                </div>
+                            </td>
+
+
+                            <td>
+                                {{ item.assigned_to or "Not assigned" }}
+                            </td>
+
+
+                            <td>
+
+                                {% if item.due_at %}
+
+                                    {% if item.due_at < now() and item.collection_status != 'Completed' %}
+                                        <span class="overdue-badge">
+                                            ⚠ OVERDUE
+                                        </span>
+                                    {% else %}
+                                        <span class="deadline-display">
+                                            {{ item.due_at.strftime('%d-%m-%Y %I:%M %p') }}
+                                        </span>
+                                    {% endif %}
+
+                                {% else %}
+
+                                    <span class="deadline-display">
+                                        No deadline set
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+
+                                {% if item.collection_status == 'Completed' %}
+                                    <span class="status-badge completed-badge">
+                                        Completed
+                                    </span>
+                                {% elif item.collection_status == 'In Progress' %}
+                                    <span class="status-badge">
+                                        In Progress
+                                    </span>
+                                {% else %}
+                                    <span class="status-badge">
+                                        Pending
+                                    </span>
+                                {% endif %}
+
+                            </td>
+
+
+                            <td>
+
+                                <form
+                                    action="{{ url_for('update_collection', collection_id=item.id) }}"
+                                    method="POST">
+
+                                    <label class="deadline-label">
+                                        Assign Driver / Worker
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        name="assigned_to"
+                                        list="driver-list"
+                                        placeholder="Enter worker name"
+                                        value="{{ item.assigned_to or '' }}"
+                                    >
+
+                                    <datalist id="driver-list">
+                                        {% for driver in drivers %}
+                                            <option value="{{ driver.name }}">
+                                                {{ driver.email }}
+                                            </option>
+                                            <option value="{{ driver.email }}">
+                                            </option>
+                                        {% endfor %}
+                                    </datalist>
+
+
+                                    <label class="deadline-label">
+                                        Set Deadline Date
+                                    </label>
+
+                                    <input
+                                        type="date"
+                                        id="date-{{ item.id }}"
+                                        required
+                                    >
+
+
+                                    <label class="deadline-label">
+                                        Set Deadline Time
+                                    </label>
+
+                                    <input
+                                        type="time"
+                                        id="time-{{ item.id }}"
+                                        required
+                                    >
+
+
+                                    <input
+                                        type="hidden"
+                                        name="due_at"
+                                        id="deadline-{{ item.id }}"
+                                        value="{% if item.due_at %}{{ item.due_at.strftime('%Y-%m-%dT%H:%M') }}{% endif %}"
+                                    >
+
+
+                                    <label class="deadline-label">
+                                        Update Status
+                                    </label>
+
+                                    <select name="collection_status">
+
+                                        <option value="Pending"
+                                            {% if item.collection_status == 'Pending' %}selected{% endif %}>
+                                            Pending
+                                        </option>
+
+                                        <option value="In Progress"
+                                            {% if item.collection_status == 'In Progress' %}selected{% endif %}>
+                                            In Progress
+                                        </option>
+
+                                        <option value="Completed"
+                                            {% if item.collection_status == 'Completed' %}selected{% endif %}>
+                                            Completed
+                                        </option>
+
+                                    </select>
+
+
+                                    <button type="submit">
+                                        Save Assignment & Deadline
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            {% else %}
+
+            <div class="empty-message">
+                <h3>No collection tasks yet.</h3>
+                <p>
+                    Tasks will appear when bins are added or citizen complaints
+                    are submitted.
+                </p>
+            </div>
+
+            {% endif %}
+
+
+            {% if not drivers %}
+
+            <p class="no-driver">
+                No registered drivers found. You can still assign tasks by
+                entering a worker's name manually.
+            </p>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+
+    <script>
+        // Populate date and time controls from the existing deadline.
+        document.querySelectorAll(".collection-table form").forEach(function(form) {
+
+            const row = form.closest("tr");
+            const hidden = form.querySelector('input[name="due_at"]');
+
+            if (!hidden) return;
+
+            const dateInput = form.querySelector('input[type="date"]');
+            const timeInput = form.querySelector('input[type="time"]');
+
+            if (hidden.value) {
+                const parts = hidden.value.split("T");
+
+                dateInput.value = parts[0] || "";
+                timeInput.value = parts[1] || "";
+            }
+
+            form.addEventListener("submit", function(event) {
+
+                if (!dateInput.value || !timeInput.value) {
+                    event.preventDefault();
+                    alert("Please select both the deadline date and time.");
+                    return;
+                }
+
+                hidden.value = dateInput.value + "T" + timeInput.value;
+            });
+
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard | Smart Garbage</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== NEW unique background: liquid blobs + rising eco bubbles + tide waves ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        /* gooey layer: blobs melt into each other like liquid */
+        .goo {
+            position: absolute;
+            inset: 0;
+            filter: url(#goo);
+        }
+
+        .blob {
+            position: absolute;
+            width: 38vmax;
+            height: 38vmax;
+            background: var(--c);
+            border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%;
+            animation: morph 14s ease-in-out infinite alternate, roam 26s ease-in-out infinite alternate;
+            opacity: 0.85;
+        }
+        .blob.b1 { --c: rgba(255, 175, 230, 0.9); top: -12%; left: -10%; }
+        .blob.b2 { --c: rgba(170, 215, 245, 0.95); top: 0%; right: -12%; animation-delay: -5s, -9s; }
+        .blob.b3 { --c: rgba(255, 238, 170, 0.9); bottom: -18%; right: 4%; animation-delay: -8s, -3s; }
+        .blob.b4 { --c: rgba(170, 245, 225, 0.9); bottom: -10%; left: -6%; animation-delay: -2s, -14s; }
+        .blob.b5 { --c: rgba(205, 175, 250, 0.85); top: 30%; left: 34%; width: 26vmax; height: 26vmax; animation-delay: -11s, -6s; }
+
+        @keyframes morph {
+            0%   { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; }
+            33%  { border-radius: 63% 37% 41% 59% / 58% 62% 38% 42%; }
+            66%  { border-radius: 38% 62% 55% 45% / 37% 53% 47% 63%; }
+            100% { border-radius: 55% 45% 37% 63% / 62% 38% 62% 38%; }
+        }
+        @keyframes roam {
+            0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+            50%  { transform: translate(9vw, 7vh) rotate(90deg) scale(1.12); }
+            100% { transform: translate(-7vw, 11vh) rotate(200deg) scale(0.94); }
+        }
+
+        /* rising bubbles carrying tiny eco symbols */
+        .bubble {
+            position: absolute;
+            bottom: -80px;
+            left: var(--x);
+            width: var(--s);
+            height: var(--s);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: calc(var(--s) * 0.45);
+            color: rgba(16, 150, 110, 0.75);
+            background: radial-gradient(circle at 30% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0.25) 45%, rgba(255,255,255,0.08) 70%);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: inset -4px -6px 12px rgba(160, 120, 255, 0.18), inset 4px 4px 10px rgba(255,255,255,0.7), 0 4px 14px rgba(120, 90, 180, 0.12);
+            animation: rise var(--d) linear infinite;
+            animation-delay: var(--dl);
+        }
+
+        @keyframes rise {
+            0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
+            10%  { opacity: 1; }
+            50%  { transform: translate(24px, -55vh) scale(1); }
+            90%  { opacity: 1; }
+            100% { transform: translate(-18px, -115vh) scale(1.1); opacity: 0; }
+        }
+
+        /* two layers of slow tide waves along the bottom */
+        .wave {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 200%;
+            height: 22vh;
+            animation: tide var(--t) linear infinite;
+        }
+        .wave.w1 { --t: 22s; opacity: 0.55; }
+        .wave.w2 { --t: 34s; opacity: 0.4; bottom: -2vh; animation-direction: reverse; }
+
+        @keyframes tide { to { transform: translateX(-50%); } }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== floating pill header ===== */
+        header {
+            position: sticky;
+            top: 14px;
+            z-index: 10;
+            width: min(1150px, calc(100% - 32px));
+            margin: 14px auto 0;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 999px;
+            box-shadow: 0 10px 30px rgba(120, 90, 180, 0.18);
+            padding: 10px 12px 10px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        header h2 {
+            font-size: 22px;
+            color: #5b21b6;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* spinning recycle badge */
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            color: #fff;
+            background: linear-gradient(135deg, #10b981, #6a7bff);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+        }
+        .brand-mark span { display: inline-block; animation: spin 10s linear infinite; }
+
+        .logout {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.25);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .logout:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(168, 85, 247, 0.35);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1150px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        /* ===== welcome banner with citizen-to-bin animation ===== */
+        .welcome {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            padding: 34px 40px;
+            border-radius: 22px;
+            margin-bottom: 35px;
+            box-shadow: 0 8px 32px rgba(120, 90, 180, 0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* animated flowing gradient bar */
+        .welcome::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff, #10b981, #d633ff);
+            background-size: 300% 100%;
+            animation: flow 7s linear infinite;
+        }
+
+        @keyframes flow {
+            to { background-position: 300% 0; }
+        }
+
+        .welcome-text {
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .welcome h1 {
+            font-size: 30px;
+            margin-bottom: 12px;
+            color: #5b21b6;
+        }
+
+        .welcome p {
+            line-height: 1.7;
+            color: #475569;
+            font-size: 15px;
+        }
+
+        /* Citizen throwing waste into Smart Bin animation */
+        .eco-stage {
+            position: relative;
+            width: 300px;
+            height: 78px;
+            flex-shrink: 0;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            overflow: hidden;
+        }
+
+        .eco-ground {
+            position: absolute;
+            bottom: 8px;
+            left: 16px;
+            right: 16px;
+            height: 2px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, rgba(91, 33, 182, 0.25), rgba(16, 185, 129, 0.55));
+        }
+
+        .citizen-walker {
+            position: absolute;
+            bottom: 10px;
+            left: 16px;
+            width: 44px;
+            height: 50px;
+            animation: walkToBin 4.8s ease-in-out infinite;
+        }
+
+        @keyframes walkToBin {
+            0%   { transform: translateX(0); opacity: 0; }
+            10%  { opacity: 1; }
+            42%  { transform: translateX(132px); opacity: 1; }
+            62%  { transform: translateX(132px); opacity: 1; }
+            88%  { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(0); opacity: 0; }
+        }
+
+        .citizen-arm {
+            transform-origin: 24px 23px;
+            animation: armToss 4.8s ease-in-out infinite;
+        }
+
+        @keyframes armToss {
+            0%, 40%  { transform: rotate(12deg); }
+            50%      { transform: rotate(-68deg); }
+            62%, 100%{ transform: rotate(12deg); }
+        }
+
+        .waste-bag {
+            position: absolute;
+            bottom: 26px;
+            left: 174px;
+            width: 14px;
+            height: 14px;
+            opacity: 0;
+            animation: tossBag 4.8s ease-in-out infinite;
+        }
+
+        @keyframes tossBag {
+            0%, 45%  { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+            48%      { opacity: 1; transform: translate(4px, -16px) rotate(40deg); }
+            55%      { opacity: 1; transform: translate(44px, -24px) rotate(130deg); }
+            62%      { opacity: 0; transform: translate(62px, 10px) rotate(210deg); }
+            100%     { opacity: 0; }
+        }
+
+        .smart-bin {
+            position: absolute;
+            bottom: 10px;
+            right: 26px;
+            width: 42px;
+            height: 46px;
+        }
+
+        .bin-lid {
+            transform-origin: 6px 14px;
+            animation: lidFlip 4.8s ease-in-out infinite;
+        }
+
+        @keyframes lidFlip {
+            0%, 44%  { transform: rotate(0deg); }
+            50%, 62% { transform: rotate(-48deg); }
+            70%, 100%{ transform: rotate(0deg); }
+        }
+
+        .bin-sparkle {
+            position: absolute;
+            bottom: 46px;
+            right: 22px;
+            font-size: 14px;
+            opacity: 0;
+            animation: sparklePop 4.8s ease-in-out infinite;
+        }
+
+        @keyframes sparklePop {
+            0%, 58%  { opacity: 0; transform: translateY(4px) scale(0.5); }
+            65%      { opacity: 1; transform: translateY(-6px) scale(1.15); }
+            76%, 100%{ opacity: 0; transform: translateY(-14px) scale(0.8); }
+        }
+
+        /* ===== section title with accent line ===== */
+        .section-title {
+            color: #5b21b6;
+            margin-bottom: 22px;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .section-title::after {
+            content: "";
+            flex: 1;
+            height: 2px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, rgba(168, 85, 247, 0.45), transparent);
+        }
+
+        /* ===== interactive service cards ===== */
+        @property --angle {
+            syntax: "<angle>";
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            --mx: 50%;
+            --my: 0%;
+            position: relative;
+            isolation: isolate;
+            background: rgba(255, 255, 255, 0.38);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            padding: 27px;
+            border-radius: 22px 22px 22px 6px;
+            box-shadow: 0 8px 32px rgba(120, 90, 180, 0.14);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, box-shadow 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .card:nth-child(1) { animation-delay: 0.15s; }
+        .card:nth-child(2) { animation-delay: 0.25s; }
+        .card:nth-child(3) { animation-delay: 0.35s; }
+        .card:nth-child(4) { animation-delay: 0.45s; }
+        .card:nth-child(5) { animation-delay: 0.55s; }
+        .card:nth-child(6) { animation-delay: 0.65s; }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(26px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* soft spotlight that follows the cursor */
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            background: radial-gradient(260px circle at var(--mx) var(--my),
+                        rgba(214, 51, 255, 0.18), rgba(106, 123, 255, 0.10) 45%, transparent 70%);
+        }
+
+        /* rotating gradient border on hover */
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 2px;
+            background: conic-gradient(from var(--angle), #d633ff, #6a7bff, #10b981, #d633ff);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .card:hover,
+        .card:focus-within {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 0.55);
+            box-shadow: 0 18px 44px rgba(120, 90, 180, 0.26);
+        }
+        .card:hover::before,
+        .card:focus-within::before { opacity: 1; }
+        .card:hover::after,
+        .card:focus-within::after {
+            opacity: 1;
+            animation: borderSpin 3.5s linear infinite;
+        }
+
+        @keyframes borderSpin { to { --angle: 360deg; } }
+
+        /* icon tile that wobbles on hover */
+        .icon {
+            width: 66px;
+            height: 66px;
+            display: grid;
+            place-items: center;
+            font-size: 32px;
+            margin-bottom: 18px;
+            border-radius: 20px 20px 20px 6px;
+            background: linear-gradient(135deg, rgba(214, 51, 255, 0.16), rgba(106, 123, 255, 0.2));
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.7), 0 6px 14px rgba(120, 90, 180, 0.15);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .card:hover .icon,
+        .card:focus-within .icon {
+            transform: rotate(-8deg) scale(1.12);
+        }
+
+        .card h3 {
+            color: #5b21b6;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: #475569;
+            line-height: 1.6;
+            font-size: 14px;
+            margin-bottom: 22px;
+        }
+
+        .card-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            text-decoration: none;
+            text-align: center;
+            border-radius: 12px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* arrow slides in only on hover or keyboard focus */
+        .card-btn::after {
+            content: "→";
+            display: inline-block;
+            width: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: width 0.25s ease, opacity 0.25s ease;
+        }
+        .card-btn:hover::after,
+        .card-btn:focus-visible::after {
+            width: 18px;
+            opacity: 1;
+        }
+
+        .card-btn:hover {
+            background: linear-gradient(90deg, #b81fe0, #5163f0);
+        }
+
+        .card-btn:focus-visible,
+        .logout:focus-visible {
+            outline: 3px solid #1e1b4b;
+            outline-offset: 3px;
+        }
+
+        .notice {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-left: 5px solid #a855f7;
+            padding: 23px;
+            margin-top: 35px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(120, 90, 180, 0.12);
+        }
+
+        .notice h3 {
+            color: #5b21b6;
+            margin-bottom: 10px;
+        }
+
+        .notice p {
+            color: #475569;
+            line-height: 1.7;
+        }
+
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            margin-top: 35px;
+            font-size: 14px;
+        }
+
+        /* ===== NEW: liquid glass effect ===== */
+        header,
+        .welcome,
+        .card,
+        .notice,
+        .eco-stage {
+            -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+            backdrop-filter: blur(18px) saturate(190%) brightness(1.06);
+            background-color: rgba(255, 255, 255, 0.16);
+            background-image:
+                linear-gradient(115deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.12) 38%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.32) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            box-shadow:
+                inset 1.5px 1.5px 0 rgba(255,255,255,0.95),
+                inset -1.5px -1.5px 0 rgba(255,255,255,0.35),
+                inset 0 0 26px rgba(255,255,255,0.35),
+                0 10px 34px rgba(110, 80, 190, 0.16);
+        }
+
+        .notice { border-left: 1px solid rgba(255,255,255,0.55); }
+
+        /* the colored top bar of the welcome banner stays */
+        .welcome::before { z-index: 1; }
+
+        .card:hover,
+        .card:focus-within {
+            background-color: rgba(255, 255, 255, 0.26);
+            background-image:
+                linear-gradient(115deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.2) 40%, rgba(255,255,255,0.06) 58%, rgba(255,255,255,0.45) 100%);
+            box-shadow:
+                inset 1.5px 1.5px 0 #fff,
+                inset -1.5px -1.5px 0 rgba(255,255,255,0.5),
+                inset 0 0 34px rgba(255,255,255,0.5),
+                0 20px 46px rgba(110, 80, 190, 0.28);
+        }
+
+        /* glassy lens icon tile */
+        .icon {
+            background-image: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.95), rgba(255,255,255,0.2) 55%, rgba(214,51,255,0.14));
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: inset 2px 2px 6px rgba(255,255,255,0.95), inset -4px -4px 10px rgba(130,100,255,0.2), 0 8px 16px rgba(120,90,180,0.18);
+        }
+
+        /* liquid, jelly-like buttons */
+        .card-btn,
+        .logout {
+            background-image:
+                linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 52%),
+                linear-gradient(90deg, #d633ff, #6a7bff);
+            box-shadow:
+                inset 0 1.5px 0 rgba(255,255,255,0.8),
+                inset 0 -3px 8px rgba(70,40,180,0.25),
+                0 6px 16px rgba(130, 80, 230, 0.32);
+            border: 1px solid rgba(255,255,255,0.45);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+        .card-btn:hover,
+        .logout:hover {
+            background-image:
+                linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 52%),
+                linear-gradient(90deg, #c322ee, #5a6cf5);
+            transform: scale(1.04);
+        }
+        .card-btn:active,
+        .logout:active { transform: scale(0.97); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .blob, .bubble, .wave, .welcome, .welcome::before, .card,
+            .card:hover::after, .card:focus-within::after, .brand-mark span,
+            .citizen-walker, .citizen-arm, .waste-bag, .bin-lid, .bin-sparkle {
+                animation: none;
+            }
+        }
+
+        @media(max-width: 720px) {
+            header {
+                padding-left: 18px;
+            }
+
+            .welcome {
+                padding: 25px;
+            }
+
+            .welcome h1 {
+                font-size: 23px;
+            }
+
+            .eco-stage {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- unique animated background -->
+    <div class="bg" aria-hidden="true">
+        <svg width="0" height="0" style="position:absolute">
+            <defs>
+                <filter id="goo">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="28" result="b"/>
+                    <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/>
+                    <feBlend in="SourceGraphic" in2="g"/>
+                </filter>
+            </defs>
+        </svg>
+
+        <div class="goo">
+            <div class="blob b1"></div>
+            <div class="blob b2"></div>
+            <div class="blob b3"></div>
+            <div class="blob b4"></div>
+            <div class="blob b5"></div>
+        </div>
+
+        <span class="bubble" style="--x:8%;  --s:46px; --d:17s; --dl:-2s">♻</span>
+        <span class="bubble" style="--x:22%; --s:26px; --d:13s; --dl:-9s">🍃</span>
+        <span class="bubble" style="--x:38%; --s:58px; --d:21s; --dl:-5s">♻</span>
+        <span class="bubble" style="--x:54%; --s:30px; --d:15s; --dl:-12s">💧</span>
+        <span class="bubble" style="--x:68%; --s:42px; --d:19s; --dl:-7s">🍃</span>
+        <span class="bubble" style="--x:80%; --s:24px; --d:12s; --dl:-3s">♻</span>
+        <span class="bubble" style="--x:92%; --s:50px; --d:23s; --dl:-14s">💧</span>
+
+        <svg class="wave w1" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0 60 C150 10 300 110 450 60 C600 10 750 110 900 60 C1050 10 1150 90 1200 60 V120 H0 Z" fill="rgba(120,200,190,0.45)"/>
+        </svg>
+        <svg class="wave w2" viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0 70 C200 110 350 20 600 70 C850 120 1000 30 1200 70 V120 H0 Z" fill="rgba(150,140,245,0.4)"/>
+        </svg>
+    </div>
+
+    <header>
+        <h2>
+            <span class="brand-mark" aria-hidden="true"><span>♻</span></span>
+            Smart Garbage
+        </h2>
+
+        <a href="{{ url_for('citizen_logout') }}" class="logout">
+            Logout
+        </a>
+    </header>
+
+    <div class="container">
+
+        <div class="welcome">
+            <div class="welcome-text">
+                <h1>
+                    Welcome, {{ session.get('citizen_name', 'Citizen') }}! 👋
+                </h1>
+
+                <p>Welcome to your Smart Garbage Citizen Dashboard.</p>
+                <p>Together, let's create a cleaner and healthier environment.</p>
+            </div>
+
+            <!-- Animated Citizen Putting Waste in Smart Bin -->
+            <div class="eco-stage" aria-hidden="true">
+                <div class="eco-ground"></div>
+
+                <!-- Walking Citizen -->
+                <svg class="citizen-walker" viewBox="0 0 44 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="22" cy="9" r="5.5" fill="#4f46e5"/>
+                    <path d="M16 17 H28 L30 33 H14 Z" fill="#7c3aed"/>
+                    <line x1="18" y1="33" x2="15" y2="46" stroke="#1e1b4b" stroke-width="3.2" stroke-linecap="round"/>
+                    <line x1="26" y1="33" x2="29" y2="46" stroke="#1e1b4b" stroke-width="3.2" stroke-linecap="round"/>
+                    <g class="citizen-arm">
+                        <line x1="24" y1="22" x2="36" y2="18" stroke="#4f46e5" stroke-width="3.2" stroke-linecap="round"/>
+                    </g>
+                </svg>
+
+                <!-- Tossed Waste Bag -->
+                <svg class="waste-bag" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M5 4 L8 2 L11 4 L13 13 C13 14 12 15 10 15 H6 C4 15 3 14 3 13 Z" fill="#0f766e" stroke="#fff" stroke-width="1"/>
+                </svg>
+
+                <!-- Smart Eco Bin -->
+                <svg class="smart-bin" viewBox="0 0 42 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <g class="bin-lid">
+                        <rect x="6" y="10" width="30" height="4.5" rx="2" fill="#059669"/>
+                        <rect x="17" y="7" width="8" height="3" rx="1.5" fill="#047857"/>
+                    </g>
+                    <path d="M9 15 H33 L30 42 C30 43.2 29 44 27.8 44 H14.2 C13 44 12 43.2 12 42 Z" fill="#10b981"/>
+                    <text x="21" y="33" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">♻</text>
+                </svg>
+
+                <span class="bin-sparkle">✨</span>
+            </div>
+        </div>
+
+        <h2 class="section-title">Citizen Services</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <div>
+                    <div class="icon">🗑️</div>
+                    <h3>Report Garbage</h3>
+                    <p>
+                        Report overflowing dustbins and garbage problems
+                        in your area with an image and location.
+                    </p>
+                </div>
+                <a href="{{ url_for('report_garbage') }}" class="card-btn">
+                    Report Garbage
+                </a>
+            </div>
+
+            <div class="card">
+                <div>
+                    <div class="icon">📍</div>
+                    <h3>Nearby Smart Bins</h3>
+                    <p>
+                        View registered smart dustbin locations
+                        and check their latest fill levels and status.
+                    </p>
+                </div>
+                <a href="{{ url_for('citizen_nearby_bins') }}" class="card-btn">
+                    View Nearby Bins
+                </a>
+            </div>
+
+            <div class="card">
+                <div>
+                    <div class="icon">🚛</div>
+                    <h3>Collection Updates</h3>
+                    <p>
+                        View garbage collection information,
+                        including status and completed updates.
+                    </p>
+                </div>
+                <a href="{{ url_for('citizen_collection_updates') }}" class="card-btn">
+                    Collection Updates
+                </a>
+            </div>
+
+            <div class="card">
+                <div>
+                    <div class="icon">🔔</div>
+                    <h3>Notifications</h3>
+                    <p>
+                        Receive updates when the admin starts work
+                        or resolves your reported garbage problem.
+                    </p>
+                </div>
+                <a href="{{ url_for('citizen_notifications') }}" class="card-btn">
+                    View Notifications
+                </a>
+            </div>
+
+            <div class="card">
+                <div>
+                    <div class="icon">⭐</div>
+                    <h3>Feedback & Rating</h3>
+                    <p>
+                        Rate the cleanup quality and share feedback
+                        after your reported garbage issue is resolved.
+                    </p>
+                </div>
+                <a href="{{ url_for('citizen_feedback') }}" class="card-btn">
+                    Give Feedback
+                </a>
+            </div>
+
+            <div class="card">
+                <div>
+                    <div class="icon">👤</div>
+                    <h3>My Profile</h3>
+                    <p>
+                        View your registered name, email,
+                        phone number and address.
+                    </p>
+                </div>
+                <a href="{{ url_for('citizen_profile') }}" class="card-btn">
+                    View My Profile
+                </a>
+            </div>
+
+        </div>
+
+        <div class="notice">
+            <h3>🌱 Keep Your City Clean!</h3>
+            <p>
+                Every small action makes a difference.
+                Report garbage problems and help your community
+                maintain a clean and healthy environment.
+            </p>
+        </div>
+
+    </div>
+
+    <footer>
+        Smart Garbage Collection Management System © 2026
+    </footer>
+
+    <script>
+        // Cursor-following spotlight on each service card
+        document.querySelectorAll('.card').forEach(function (card) {
+            card.addEventListener('pointermove', function (e) {
+                var r = card.getBoundingClientRect();
+                card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+                card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+            });
+        });
+    </script>
+
+</body>
+</html>

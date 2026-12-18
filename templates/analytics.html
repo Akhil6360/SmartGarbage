@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste | Analytics</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.dashboard-body {
+            font-family: Arial, sans-serif;
+            background: #f3eefb;
+            color: #1e1b4b;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== animated background (matched to login) ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .glow {
+            position: absolute;
+            width: 55vmax;
+            height: 55vmax;
+            border-radius: 50%;
+            filter: blur(55px);
+            opacity: 0.78;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .glow.g1 { background: rgba(255, 180, 230, 0.85); top: -20%; left: -15%; }
+        .glow.g2 { background: rgba(180, 220, 250, 0.9); top: -10%; right: -20%; animation-delay: -6s; }
+        .glow.g3 { background: rgba(255, 240, 180, 0.85); bottom: -25%; right: -10%; animation-delay: -10s; }
+        .glow.g4 { background: rgba(180, 245, 230, 0.85); bottom: -20%; left: -15%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0%   { transform: translate(0, 0) scale(1); }
+            50%  { transform: translate(8vw, 6vh) scale(1.15); }
+            100% { transform: translate(-6vw, 10vh) scale(0.95); }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(170, 70, 150, 0.35);
+            animation: spin 40s linear infinite;
+        }
+        .ring.r1 { width: 300px; height: 300px; top: -90px; left: -90px; }
+        .ring.r2 {
+            width: 340px; height: 340px;
+            bottom: -110px; right: -110px;
+            border-color: rgba(120, 180, 190, 0.5);
+            animation-direction: reverse;
+        }
+        .ring::after {
+            content: "";
+            position: absolute;
+            top: 8px; left: 50%;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(214, 51, 255, 0.65);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .shape {
+            position: absolute;
+            animation: float 9s ease-in-out infinite;
+        }
+        .diamond {
+            width: 26px; height: 26px;
+            background: rgba(214, 120, 200, 0.6);
+            transform: rotate(45deg);
+        }
+        .triangle {
+            width: 28px; height: 28px;
+            background: rgba(190, 120, 210, 0.55);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        }
+        .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: rgba(120, 140, 255, 0.6);
+        }
+
+        .s1 { top: 15%; left: 12%; animation-duration: 8s; }
+        .s2 { top: 70%; left: 8%;  animation-duration: 11s; animation-delay: -2s; }
+        .s3 { top: 25%; right: 10%; animation-duration: 10s; animation-delay: -4s; }
+        .s4 { top: 80%; right: 15%; animation-duration: 9s; animation-delay: -1s; }
+        .s5 { top: 45%; left: 5%;  animation-duration: 12s; animation-delay: -5s; }
+        .s6 { top: 55%; right: 6%; animation-duration: 7s; animation-delay: -3s; }
+        .s7 { top: 8%;  left: 55%; animation-duration: 13s; animation-delay: -6s; }
+        .s8 { top: 90%; left: 45%; animation-duration: 10s; animation-delay: -2s; }
+
+        @keyframes float {
+            0%, 100% { translate: 0 0; rotate: 0deg; }
+            50%      { translate: 14px -28px; rotate: 25deg; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .glow, .ring, .shape { animation: none; }
+        }
+
+        /* ===== extra-deep glassmorphic sidebar ===== */
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 260px;
+            flex-shrink: 0;
+            z-index: 10;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.16));
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border-right: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 4px 0 30px rgba(120, 90, 180, 0.14), inset -1px 0 0 rgba(255, 255, 255, 0.4);
+            padding: 28px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            color: #5b21b6;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-subtitle {
+            color: #475569;
+            font-size: 13px;
+            margin-bottom: 28px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            color: #1e1b4b;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s;
+        }
+
+        .sidebar nav a:hover {
+            background: rgba(255, 255, 255, 0.45);
+            border-color: rgba(255, 255, 255, 0.75);
+            color: #7c3aed;
+            transform: translateX(3px);
+        }
+
+        .sidebar nav a.active {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
+        }
+
+        .logout {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            color: #dc2626;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 11px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        /* ===== main dashboard area ===== */
+        .dashboard-main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            padding: 32px 36px;
+            max-width: 1350px;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.18));
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            padding: 25px 30px;
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+        }
+
+        .dashboard-header h1 {
+            color: #5b21b6;
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+
+        .dashboard-header p {
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .admin-profile {
+            background: linear-gradient(90deg, #d633ff, #6a7bff);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.3);
+        }
+
+        /* ===== extra-deep glass analytics cards ===== */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 20px;
+        }
+
+        .analytics-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            transition: transform 0.25s ease, background 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analytics-card::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.32), transparent 55%);
+            pointer-events: none;
+        }
+
+        .analytics-card:hover {
+            transform: translateY(-5px);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.22));
+        }
+
+        .analytics-card h3 {
+            color: #475569;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .analytics-card h2 {
+            font-size: 32px;
+            color: #5b21b6;
+        }
+
+        /* ===== extra-deep glass analytics sections ===== */
+        .analytics-section {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.15));
+            backdrop-filter: blur(22px) saturate(165%);
+            -webkit-backdrop-filter: blur(22px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 18px;
+            padding: 26px 30px;
+            margin-top: 26px;
+            box-shadow: 0 10px 35px rgba(120, 90, 180, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analytics-section::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.3), transparent 55%);
+            pointer-events: none;
+        }
+
+        .analytics-section h2 {
+            margin-bottom: 22px;
+            color: #5b21b6;
+            font-size: 21px;
+        }
+
+        .bar-row {
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .bar-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            color: #1e1b4b;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .bar-background {
+            width: 100%;
+            height: 13px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(120, 90, 180, 0.12);
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.5s ease;
+        }
+
+        .normal-bar { background: linear-gradient(90deg, #10b981, #16a34a); }
+        .nearly-bar { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+        .full-bar { background: linear-gradient(90deg, #f43f5e, #dc2626); }
+
+        .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+            gap: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .collection-box {
+            background: rgba(255, 255, 255, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 4px 16px rgba(120, 90, 180, 0.08);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .collection-box:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .collection-box h3 {
+            font-size: 28px;
+            color: #5b21b6;
+            margin-bottom: 7px;
+        }
+
+        .collection-box p {
+            color: #475569;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .analytics-note {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 850px) {
+            body.dashboard-body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+            }
+
+            .sidebar nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .dashboard-main {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+
+    <!-- animated background -->
+    <div class="bg" aria-hidden="true">
+        <div class="glow g1"></div>
+        <div class="glow g2"></div>
+        <div class="glow g3"></div>
+        <div class="glow g4"></div>
+
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+
+        <div class="shape diamond s1"></div>
+        <div class="shape triangle s2"></div>
+        <div class="shape dot s3"></div>
+        <div class="shape diamond s4"></div>
+        <div class="shape dot s5"></div>
+        <div class="shape triangle s6"></div>
+        <div class="shape dot s7"></div>
+        <div class="shape triangle s8"></div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <h2>♻ Smart Waste</h2>
+        <p class="sidebar-subtitle">Management System</p>
+
+        <nav>
+            <a href="{{ url_for('dashboard') }}">🏠 Overview</a>
+            <a href="{{ url_for('monitoring') }}">🗑 Bin Monitoring</a>
+            <a href="{{ url_for('alerts') }}">🔔 Alerts</a>
+            <a href="{{ url_for('manage_bins') }}">📍 Manage Bins</a>
+            <a href="{{ url_for('collections') }}">🚛 Collection</a>
+            <a href="{{ url_for('citizen_reports') }}">📢 Citizen Reports</a>
+            <a href="{{ url_for('analytics') }}" class="active">📊 Analytics</a>
+            
+        </nav>
+
+        <a href="{{ url_for('logout') }}" class="logout">↪ Logout</a>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <header class="dashboard-header">
+            <div>
+                <h1>Analytics</h1>
+                <p>Garbage collection and bin performance overview</p>
+            </div>
+
+            <div class="admin-profile">
+                👤 {{ name }}
+            </div>
+        </header>
+
+        <!-- SUMMARY CARDS -->
+        <section class="analytics-grid">
+
+            <div class="analytics-card">
+                <h3>Registered Bins</h3>
+                <h2>{{ total_bins }}</h2>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Normal Bins</h3>
+                <h2>{{ normal_bins }}</h2>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Nearly Full Bins</h3>
+                <h2>{{ nearly_full_bins }}</h2>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Full Bins</h3>
+                <h2>{{ full_bins }}</h2>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Average Fill Level</h3>
+                <h2>{{ average_fill }}%</h2>
+            </div>
+
+        </section>
+
+        <!-- BIN STATUS ANALYTICS -->
+        <section class="analytics-section">
+            <h2>Bin Status Analysis</h2>
+
+            {% set status_total = normal_bins + nearly_full_bins + full_bins %}
+
+            {% if status_total > 0 %}
+
+                <div class="bar-row">
+                    <div class="bar-info">
+                        <span>Normal</span>
+                        <strong>{{ normal_bins }}</strong>
+                    </div>
+                    <div class="bar-background">
+                        <div class="bar-fill normal-bar"
+                             style="width: {{ (normal_bins / status_total * 100)|round(1) }}%">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bar-row">
+                    <div class="bar-info">
+                        <span>Nearly Full</span>
+                        <strong>{{ nearly_full_bins }}</strong>
+                    </div>
+                    <div class="bar-background">
+                        <div class="bar-fill nearly-bar"
+                             style="width: {{ (nearly_full_bins / status_total * 100)|round(1) }}%">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bar-row">
+                    <div class="bar-info">
+                        <span>Full</span>
+                        <strong>{{ full_bins }}</strong>
+                    </div>
+                    <div class="bar-background">
+                        <div class="bar-fill full-bar"
+                             style="width: {{ (full_bins / status_total * 100)|round(1) }}%">
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <p>No sensor readings available yet.</p>
+            {% endif %}
+
+            <p class="analytics-note">
+                Status analysis is based on the latest available sensor reading for each bin.
+            </p>
+        </section>
+
+        <!-- COLLECTION ANALYTICS -->
+        <section class="analytics-section">
+            <h2>Collection Summary</h2>
+
+            <div class="collection-grid">
+
+                <div class="collection-box">
+                    <h3>{{ total_collections }}</h3>
+                    <p>Total Collections</p>
+                </div>
+
+                <div class="collection-box">
+                    <h3>{{ pending_collections }}</h3>
+                    <p>Pending</p>
+                </div>
+
+                <div class="collection-box">
+                    <h3>{{ in_progress_collections }}</h3>
+                    <p>In Progress</p>
+                </div>
+
+                <div class="collection-box">
+                    <h3>{{ completed_collections }}</h3>
+                    <p>Completed</p>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>
